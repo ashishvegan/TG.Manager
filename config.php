@@ -7,8 +7,8 @@
 // Strictly Set TimeZone to Asia/Kolkata
 date_default_timezone_set('Asia/Kolkata');
 
-// Test Mode: Set true to allow easy login bypass for testing without Google OAuth setup
-$test_mode = true;
+// Test Mode: Set false in production
+$test_mode = false;
 
 // App Directory & Database Path
 define('APP_DIR', __DIR__);

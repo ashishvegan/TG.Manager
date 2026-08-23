@@ -604,7 +604,7 @@ $currentUser = current_user();
                                 'prompt' => 'select_account'
                             ]);
                         ?>
-                        <a href="<?= $authUrl ?>" class="w-full py-3.5 px-4 rounded-2xl bg-white border border-slate-200 dark:border-transparent hover:bg-slate-100 text-slate-900 font-bold flex items-center justify-center space-x-3 shadow-lg hover:shadow-xl transition-all duration-200 group">
+                        <a href="<?= $authUrl ?>" class="w-full py-3.5 px-4 rounded-2xl bg-white text-slate-900 font-bold flex items-center justify-center space-x-3 shadow-lg hover:shadow-xl transition-all duration-200 group">
                             <svg class="w-5 h-5" viewBox="0 0 24 24">
                                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                                 <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -614,33 +614,8 @@ $currentUser = current_user();
                             <span>Sign in with Google</span>
                         </a>
                     <?php else: ?>
-                        <div class="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 text-center mb-6">
-                            <p class="text-xs text-amber-600 dark:text-amber-300">Google OAuth Client ID is not configured yet. You can set it in Admin Panel or use Test Bypass below.</p>
-                        </div>
-                    <?php endif; ?>
-
-                    <?php if ($test_mode): ?>
-                        <div class="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800">
-                            <div class="flex items-center justify-between mb-4">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">Test Mode Enabled</span>
-                                <span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-600 dark:text-purple-300 text-[10px] font-mono">config.php</span>
-                            </div>
-                            <div class="grid grid-cols-2 gap-3">
-                                <form method="POST" action="?action=test-login">
-                                    <input type="hidden" name="action" value="test-login">
-                                    <input type="hidden" name="login_type" value="student">
-                                    <button type="submit" class="w-full py-2.5 px-3 rounded-xl grad-bg-emerald hover:opacity-90 text-white text-xs font-semibold shadow-md transition-opacity">
-                                        Bypass (Student)
-                                    </button>
-                                </form>
-                                <form method="POST" action="?action=test-login">
-                                    <input type="hidden" name="action" value="test-login">
-                                    <input type="hidden" name="login_type" value="admin">
-                                    <button type="submit" class="w-full py-2.5 px-3 rounded-xl grad-bg-amber hover:opacity-90 text-white text-xs font-semibold shadow-md transition-opacity">
-                                        Bypass (Admin)
-                                    </button>
-                                </form>
-                            </div>
+                        <div class="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 text-center">
+                            <p class="text-xs text-amber-300">Google OAuth Client ID is not configured yet. Please configure it in Admin Settings.</p>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -1004,10 +979,9 @@ $currentUser = current_user();
     </main>
 
     <!-- App Footer -->
-    <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <footer class="mt-auto border-t border-slate-800 bg-slate-900/90 py-6 text-center text-xs text-slate-400">
+        <div class="max-w-7xl mx-auto px-4 flex items-center justify-center">
             <p><span class="font-bold grad-text-primary"><?= sanitize($appName) ?></span> • <?= sanitize($footerText) ?></p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">App URL: https://tg.ashishvegan.com • API: http://tg.ashishvegan.com/api.php</p>
         </div>
     </footer>
 

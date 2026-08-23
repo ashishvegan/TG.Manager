@@ -45,11 +45,12 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &
             $stmt->execute([$adminEmail]);
             $user = $stmt->fetch();
             if (!$user) {
-                $stmt = $pdo->prepare("INSERT INTO users (email, role, student_name, created_at) VALUES (?, 'admin', 'Ashish Vegan Admin', datetime('now'))");
+                $stmt = $pdo->prepare("INSERT INTO users (email, role, student_name, login_count, last_login_at, created_at) VALUES (?, 'admin', 'Ashish Vegan Admin', 1, datetime('now'), datetime('now'))");
                 $stmt->execute([$adminEmail]);
                 $user_id = $pdo->lastInsertId();
             } else {
                 $user_id = $user['id'];
+                $pdo->prepare("UPDATE users SET login_count = COALESCE(login_count, 0) + 1, last_login_at = datetime('now') WHERE id = ?")->execute([$user_id]);
             }
             $_SESSION['user_id'] = $user_id;
             $_SESSION['user_role'] = 'admin';
@@ -75,12 +76,13 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &
             $stmt->execute([$testEmail]);
             $user = $stmt->fetch();
             if (!$user) {
-                $stmt = $pdo->prepare("INSERT INTO users (email, role, student_name, student_calling_no, student_whatsapp_no, parents_name, parents_whatsapp, parents_calling_no, current_address, permanent_address, created_at) 
-                    VALUES (?, 'student', 'Demo Student', '9876543210', '9876543210', 'Demo Parent', '9876543211', '9876543211', 'Nagpur, Maharashtra', 'Nagpur, Maharashtra', datetime('now'))");
+                $stmt = $pdo->prepare("INSERT INTO users (email, role, student_name, student_calling_no, student_whatsapp_no, parents_name, parents_whatsapp, parents_calling_no, current_address, permanent_address, login_count, last_login_at, created_at) 
+                    VALUES (?, 'student', 'Demo Student', '9876543210', '9876543210', 'Demo Parent', '9876543211', '9876543211', 'Nagpur, Maharashtra', 'Nagpur, Maharashtra', 1, datetime('now'), datetime('now'))");
                 $stmt->execute([$testEmail]);
                 $user_id = $pdo->lastInsertId();
             } else {
                 $user_id = $user['id'];
+                $pdo->prepare("UPDATE users SET login_count = COALESCE(login_count, 0) + 1, last_login_at = datetime('now') WHERE id = ?")->execute([$user_id]);
             }
             $_SESSION['user_id'] = $user_id;
             $_SESSION['user_role'] = 'student';
@@ -458,12 +460,12 @@ if ($route === 'oauth-callback') {
                 $user = $stmt->fetch();
 
                 if (!$user) {
-                    $ins = $pdo->prepare("INSERT INTO users (google_id, email, role, student_name, profile_photo, created_at) VALUES (?, ?, ?, ?, ?, datetime('now'))");
+                    $ins = $pdo->prepare("INSERT INTO users (google_id, email, role, student_name, profile_photo, login_count, last_login_at, created_at) VALUES (?, ?, ?, ?, ?, 1, datetime('now'), datetime('now'))");
                     $ins->execute([$googleId, $email, $role, $name, $picture]);
                     $userId = $pdo->lastInsertId();
                 } else {
                     $userId = $user['id'];
-                    $upd = $pdo->prepare("UPDATE users SET google_id = ?, profile_photo = COALESCE(profile_photo, ?), role = ?, is_trashed = 0 WHERE id = ?");
+                    $upd = $pdo->prepare("UPDATE users SET google_id = ?, profile_photo = COALESCE(profile_photo, ?), role = ?, is_trashed = 0, login_count = COALESCE(login_count, 0) + 1, last_login_at = datetime('now') WHERE id = ?");
                     $upd->execute([$googleId, $picture, $role, $userId]);
                 }
 
@@ -656,11 +658,14 @@ $currentUser = current_user();
                             <span class="px-3 py-1 rounded-full bg-white/20 text-white text-xs font-semibold backdrop-blur-md">Student Dashboard</span>
                             <h2 class="text-2xl sm:text-3xl font-extrabold mt-2 text-white"><?= sanitize(isset($currentUser['student_name']) ? $currentUser['student_name'] : 'Student Profile') ?></h2>
                             <p class="text-xs sm:text-sm text-indigo-100 mt-1"><?= sanitize($currentUser['email']) ?></p>
-                            <?php if (!empty($currentUser['rfid_code'])): ?>
-                                <div class="mt-2 inline-flex items-center space-x-2 bg-black/20 px-3 py-1 rounded-lg text-xs font-mono text-white">
-                                    <span>RFID: <?= sanitize($currentUser['rfid_code']) ?></span>
-                                </div>
-                            <?php endif; ?>
+                            <div class="mt-2 flex flex-wrap gap-2 items-center">
+                                <?php if (!empty($currentUser['rfid_code'])): ?>
+                                    <span class="bg-black/20 px-3 py-1 rounded-lg text-xs font-mono text-white">RFID: <?= sanitize($currentUser['rfid_code']) ?></span>
+                                <?php endif; ?>
+                                <span class="bg-emerald-500/30 border border-emerald-400/30 px-3 py-1 rounded-lg text-xs font-bold text-emerald-200">
+                                    ⚡ <?= intval(isset($currentUser['login_count']) ? $currentUser['login_count'] : 1) ?> Logins
+                                </span>
+                            </div>
                         </div>
                     </div>
                     <div class="flex flex-wrap gap-3">
@@ -927,22 +932,34 @@ $currentUser = current_user();
                     </div>
                 <?php endif; ?>
 
-                <!-- Students Management Section -->
+                <!-- Active Student Directory with Search, Sorting by Activity, & Ranking -->
                 <div class="grad-bg-card-dark glass-border-dark rounded-3xl p-6 shadow-xl">
-                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
                         <div>
-                            <h3 class="text-lg font-bold text-white">Active Student Directory</h3>
-                            <p class="text-xs text-slate-400">View, edit profiles, assign RFID codes, and manage student diaries</p>
+                            <h3 class="text-lg font-bold text-white flex items-center space-x-2">
+                                <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                <span>Active Student Directory</span>
+                            </h3>
+                            <p class="text-xs text-slate-400">Sorted by Activity (Most Recently Active / Logged In First)</p>
+                        </div>
+
+                        <!-- Live Search Bar -->
+                        <div class="w-full md:w-80 relative">
+                            <input type="text" id="adminStudentSearch" onkeyup="filterAdminStudents()" placeholder="🔍 Search name, email, phone, parent, RFID..." class="w-full pl-4 pr-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-white text-xs placeholder-slate-400 focus:outline-none focus:border-purple-500 transition-colors shadow-inner">
                         </div>
                     </div>
 
                     <?php
-                        $students = $pdo->query("SELECT * FROM users WHERE role = 'student' AND (is_trashed = 0 OR is_trashed IS NULL) ORDER BY id DESC")->fetchAll();
+                        // Sort Students by Last Login / Activity First
+                        $students = $pdo->query("SELECT * FROM users WHERE role = 'student' AND (is_trashed = 0 OR is_trashed IS NULL) ORDER BY COALESCE(last_login_at, created_at) DESC, login_count DESC, id DESC")->fetchAll();
                     ?>
 
                     <?php if (count($students) > 0): ?>
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            <?php foreach ($students as $st): ?>
+                        <div id="studentCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <?php 
+                                $rankCounter = 1;
+                                foreach ($students as $st): 
+                            ?>
                                 <?php
                                     $stDocs = $pdo->prepare("SELECT * FROM documents WHERE user_id = ?");
                                     $stDocs->execute([$st['id']]);
@@ -952,15 +969,46 @@ $currentUser = current_user();
                                     $stDiaries->execute([$st['id']]);
                                     $stDiariesList = $stDiaries->fetchAll();
                                     $stDiariesCount = count($stDiariesList);
+
+                                    $searchStr = strtolower(sanitize(
+                                        (isset($st['student_name']) ? $st['student_name'] : '') . ' ' . 
+                                        $st['email'] . ' ' . 
+                                        (isset($st['student_calling_no']) ? $st['student_calling_no'] : '') . ' ' . 
+                                        (isset($st['parents_name']) ? $st['parents_name'] : '') . ' ' . 
+                                        (isset($st['rfid_code']) ? $st['rfid_code'] : '')
+                                    ));
+
+                                    $loginCount = intval(isset($st['login_count']) ? $st['login_count'] : 0);
                                 ?>
-                                <div class="rounded-3xl bg-slate-800/60 border border-slate-700/60 hover:border-purple-500/50 transition-all p-5 flex flex-col justify-between space-y-4">
+                                <div class="student-card-item rounded-3xl bg-slate-800/60 border border-slate-700/60 hover:border-purple-500/50 transition-all p-5 flex flex-col justify-between space-y-4" data-search="<?= $searchStr ?>">
+                                    
+                                    <!-- Activity & Ranking Header Badge -->
+                                    <div class="flex items-center justify-between border-b border-slate-700/60 pb-3">
+                                        <div class="flex items-center space-x-2">
+                                            <span class="px-2.5 py-0.5 rounded-xl grad-bg-primary text-white text-[11px] font-extrabold shadow-md">
+                                                #<?= $rankCounter ?> Rank
+                                            </span>
+                                            <span class="text-[10px] text-slate-400">
+                                                Last: <?= !empty($st['last_login_at']) ? format_datetime($st['last_login_at']) : 'Never' ?>
+                                            </span>
+                                        </div>
+                                        
+                                        <!-- Prominent Large-Font Login Counter -->
+                                        <div class="text-right">
+                                            <span class="text-xl font-black grad-text-ashish leading-none block">
+                                                <?= $loginCount ?>
+                                            </span>
+                                            <span class="text-[9px] uppercase tracking-wider font-extrabold text-slate-400">Logins</span>
+                                        </div>
+                                    </div>
+
                                     <div class="flex items-start space-x-4">
                                         <img src="<?= !empty($st['profile_photo']) ? sanitize($st['profile_photo']) : 'https://api.dicebear.com/7.x/bottts/svg?seed=' . urlencode($st['email']) ?>" 
                                              class="w-14 h-14 rounded-2xl object-cover ring-2 ring-purple-500/40">
                                         <div class="flex-1 min-w-0">
                                             <h4 class="text-sm font-bold text-white truncate"><?= sanitize(isset($st['student_name']) ? $st['student_name'] : 'Unnamed Student') ?></h4>
                                             <p class="text-xs text-slate-400 truncate"><?= sanitize($st['email']) ?></p>
-                                            <div class="mt-2 flex items-center space-x-2">
+                                            <div class="mt-2 flex flex-wrap items-center gap-1.5">
                                                 <?php if (!empty($st['rfid_code'])): ?>
                                                     <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[10px]">
                                                         RFID: <?= sanitize($st['rfid_code']) ?>
@@ -1004,7 +1052,10 @@ $currentUser = current_user();
                                         </form>
                                     </div>
                                 </div>
-                            <?php endforeach; ?>
+                            <?php 
+                                $rankCounter++;
+                                endforeach; 
+                            ?>
                         </div>
                     <?php else: ?>
                         <p class="text-xs text-slate-400 italic">No active students in directory.</p>
@@ -1146,7 +1197,7 @@ $currentUser = current_user();
         </div>
     </div>
 
-    <!-- 4. Modal: All Saved Diaries History (Admin) -->
+    <!-- 4. Modal: All Saved Diaries History with Pagination & Search (Admin) -->
     <div id="modalAllDiaries" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
         <div class="grad-bg-card-dark glass-border-dark rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl animate-pop-up relative">
             <button onclick="closeModal('modalAllDiaries')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
@@ -1160,67 +1211,34 @@ $currentUser = current_user();
                     </h3>
                     <p class="text-xs text-slate-400">View, update, or delete diary entries for any student</p>
                 </div>
+
+                <!-- Live Search in Modal -->
+                <div class="w-full sm:w-72">
+                    <input type="text" id="diarySearchInput" onkeyup="filterDiariesHistory()" placeholder="🔍 Search title, student, text..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs placeholder-slate-400 focus:outline-none focus:border-purple-500">
+                </div>
             </div>
 
             <?php
                 $allDiaries = $pdo->query("SELECT d.*, u.student_name, u.email, u.profile_photo FROM diaries d JOIN users u ON d.user_id = u.id ORDER BY d.entry_date DESC, d.entry_time DESC")->fetchAll();
             ?>
 
-            <?php if (count($allDiaries) > 0): ?>
-                <div class="space-y-4">
-                    <?php foreach ($allDiaries as $ad): ?>
-                        <div class="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-3">
-                            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-700/60 pb-3">
-                                <div class="flex items-center space-x-3">
-                                    <img src="<?= !empty($ad['profile_photo']) ? sanitize($ad['profile_photo']) : 'https://api.dicebear.com/7.x/bottts/svg?seed=' . urlencode($ad['email']) ?>" class="w-9 h-9 rounded-xl object-cover">
-                                    <div>
-                                        <h4 class="text-xs font-bold text-white"><?= sanitize(isset($ad['student_name']) ? $ad['student_name'] : $ad['email']) ?></h4>
-                                        <p class="text-[10px] text-slate-400 font-mono"><?= sanitize($ad['email']) ?></p>
-                                    </div>
-                                </div>
-                                <div class="flex items-center space-x-2">
-                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold <?= $ad['is_rfid_scan'] ? 'bg-emerald-500/20 text-emerald-300' : 'bg-purple-500/20 text-purple-300' ?>">
-                                        <?= $ad['is_rfid_scan'] ? 'RFID Card Scan' : 'Teacher Note' ?>
-                                    </span>
-                                    <span class="text-[11px] font-mono text-purple-400 bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20">
-                                        <?= format_date($ad['entry_date']) ?> • <?= format_time($ad['entry_time']) ?>
-                                    </span>
-                                </div>
-                            </div>
+            <!-- Diaries Paginated Container -->
+            <div id="diariesPaginatedList" class="space-y-4">
+                <!-- JS Paginated Output -->
+            </div>
 
-                            <div>
-                                <h5 class="text-xs font-bold text-slate-200"><?= sanitize(isset($ad['title']) ? $ad['title'] : 'Diary Entry') ?></h5>
-                                <p class="text-xs text-slate-300 mt-1 leading-relaxed whitespace-pre-line"><?= sanitize($ad['content']) ?></p>
-                                <?php if (!empty($ad['file_path'])): ?>
-                                    <div class="mt-2">
-                                        <a href="<?= sanitize($ad['file_path']) ?>" target="_blank" class="inline-flex items-center space-x-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-medium">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
-                                            <span>View Attached File</span>
-                                        </a>
-                                    </div>
-                                <?php endif; ?>
-                            </div>
-
-                            <div class="flex items-center justify-end space-x-2 pt-2 border-t border-slate-700/60">
-                                <button onclick='editDiaryEntry(<?= json_encode($ad) ?>)' class="px-3 py-1 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs text-white font-medium">
-                                    Edit / Insert Text
-                                </button>
-                                <form method="POST" action="?action=delete-diary" onsubmit="return confirm('Delete this diary entry?');" class="inline">
-                                    <input type="hidden" name="action" value="delete-diary">
-                                    <input type="hidden" name="diary_id" value="<?= $ad['id'] ?>">
-                                    <button type="submit" class="px-3 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-400 text-xs font-semibold">
-                                        Delete
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
+            <!-- Pagination Control Bar -->
+            <div id="diariesPaginationControls" class="flex items-center justify-between border-t border-slate-800 pt-4 mt-6">
+                <span class="text-xs text-slate-400 font-mono" id="diaryPageStats">Page 1 of 1</span>
+                <div class="flex items-center space-x-2">
+                    <button id="btnPrevDiaryPage" onclick="changeDiaryPage(-1)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-white disabled:opacity-40 disabled:cursor-not-allowed">
+                        &larr; Previous
+                    </button>
+                    <button id="btnNextDiaryPage" onclick="changeDiaryPage(1)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-white disabled:opacity-40 disabled:cursor-not-allowed">
+                        Next &rarr;
+                    </button>
                 </div>
-            <?php else: ?>
-                <div class="text-center py-10 bg-slate-800/30 rounded-2xl border border-dashed border-slate-700">
-                    <p class="text-xs text-slate-400 italic">No diary entries or attendance scans recorded yet.</p>
-                </div>
-            <?php endif; ?>
+            </div>
         </div>
     </div>
 
@@ -1572,8 +1590,125 @@ $currentUser = current_user();
         </div>
     </div>
 
-    <!-- Front End Helpers JavaScript -->
+    <!-- Front End Helpers & Dynamic Scripting -->
     <script>
+        // Store All Diaries Data globally for client-side pagination
+        window.rawDiariesData = <?= json_encode($allDiaries) ?>;
+        window.filteredDiariesData = window.rawDiariesData;
+        window.currentDiaryPage = 1;
+        window.diariesPerPage = 10;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderDiariesPage(1);
+        });
+
+        // 1. Live Filter Admin Active Student Cards
+        function filterAdminStudents() {
+            const query = document.getElementById('adminStudentSearch').value.toLowerCase().trim();
+            const cards = document.querySelectorAll('.student-card-item');
+            
+            cards.forEach(card => {
+                const searchVal = card.getAttribute('data-search') || '';
+                if (searchVal.includes(query)) {
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+        }
+
+        // 2. Diaries History Pagination & Search Logic
+        function filterDiariesHistory() {
+            const query = document.getElementById('diarySearchInput').value.toLowerCase().trim();
+            if (!query) {
+                window.filteredDiariesData = window.rawDiariesData;
+            } else {
+                window.filteredDiariesData = window.rawDiariesData.filter(d => {
+                    const str = ((d.student_name || '') + ' ' + (d.email || '') + ' ' + (d.title || '') + ' ' + (d.content || '')).toLowerCase();
+                    return str.includes(query);
+                });
+            }
+            renderDiariesPage(1);
+        }
+
+        function changeDiaryPage(direction) {
+            const totalPages = Math.ceil(window.filteredDiariesData.length / window.diariesPerPage) || 1;
+            const newPage = window.currentDiaryPage + direction;
+            if (newPage >= 1 && newPage <= totalPages) {
+                renderDiariesPage(newPage);
+            }
+        }
+
+        function renderDiariesPage(page) {
+            window.currentDiaryPage = page;
+            const container = document.getElementById('diariesPaginatedList');
+            const data = window.filteredDiariesData;
+            const totalPages = Math.ceil(data.length / window.diariesPerPage) || 1;
+
+            const startIndex = (page - 1) * window.diariesPerPage;
+            const pageData = data.slice(startIndex, startIndex + window.diariesPerPage);
+
+            container.innerHTML = '';
+
+            if (pageData.length > 0) {
+                pageData.forEach(ad => {
+                    const isRfid = ad.is_rfid_scan == 1;
+                    const card = document.createElement('div');
+                    card.className = "p-4 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-3";
+                    
+                    const avatarSrc = ad.profile_photo ? ad.profile_photo : ('https://api.dicebear.com/7.x/bottts/svg?seed=' + encodeURIComponent(ad.email));
+                    const studentName = ad.student_name ? ad.student_name : ad.email;
+
+                    card.innerHTML = `
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-700/60 pb-3">
+                            <div class="flex items-center space-x-3">
+                                <img src="${avatarSrc}" class="w-9 h-9 rounded-xl object-cover">
+                                <div>
+                                    <h4 class="text-xs font-bold text-white">${studentName}</h4>
+                                    <p class="text-[10px] text-slate-400 font-mono">${ad.email}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isRfid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-purple-500/20 text-purple-300'}">
+                                    ${isRfid ? 'RFID Card Scan' : 'Teacher Note'}
+                                </span>
+                                <span class="text-[11px] font-mono text-purple-400 bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20">
+                                    ${ad.entry_date} • ${ad.entry_time}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h5 class="text-xs font-bold text-slate-200">${ad.title || 'Diary Entry'}</h5>
+                            <p class="text-xs text-slate-300 mt-1 leading-relaxed whitespace-pre-line">${ad.content || ''}</p>
+                            ${ad.file_path ? `<div class="mt-2"><a href="${ad.file_path}" target="_blank" class="inline-flex items-center space-x-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-medium"><span>View Attached File</span></a></div>` : ''}
+                        </div>
+
+                        <div class="flex items-center justify-end space-x-2 pt-2 border-t border-slate-700/60">
+                            <button onclick='editDiaryEntry(${JSON.stringify(ad)})' class="px-3 py-1 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs text-white font-medium">
+                                Edit / Insert Text
+                            </button>
+                            <form method="POST" action="?action=delete-diary" onsubmit="return confirm('Delete this diary entry?');" class="inline">
+                                <input type="hidden" name="action" value="delete-diary">
+                                <input type="hidden" name="diary_id" value="${ad.id}">
+                                <button type="submit" class="px-3 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-400 text-xs font-semibold">
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            } else {
+                container.innerHTML = '<div class="text-center py-10 bg-slate-800/30 rounded-2xl border border-dashed border-slate-700"><p class="text-xs text-slate-400 italic">No diary entries found.</p></div>';
+            }
+
+            // Update Pagination UI Labels
+            document.getElementById('diaryPageStats').innerText = `Page ${page} of ${totalPages} (${data.length} Total Entries)`;
+            document.getElementById('btnPrevDiaryPage').disabled = (page <= 1);
+            document.getElementById('btnNextDiaryPage').disabled = (page >= totalPages);
+        }
+
         function editStudentProfile(user) {
             document.getElementById('edit_user_id').value = user.id;
             document.getElementById('edit_student_name').value = user.student_name || '';

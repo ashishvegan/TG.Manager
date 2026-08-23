@@ -58,12 +58,18 @@ try {
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )");
 
-    // Auto Migration: Add is_trashed column if users table was created earlier without it
+    // Auto Migration: Add is_trashed, login_count, and last_login_at columns if users table was created earlier without them
     try {
         $pdo->exec("ALTER TABLE users ADD COLUMN is_trashed INTEGER DEFAULT 0;");
-    } catch (PDOException $e) {
-        // Column already exists, ignore error
-    }
+    } catch (PDOException $e) { }
+
+    try {
+        $pdo->exec("ALTER TABLE users ADD COLUMN login_count INTEGER DEFAULT 0;");
+    } catch (PDOException $e) { }
+
+    try {
+        $pdo->exec("ALTER TABLE users ADD COLUMN last_login_at DATETIME;");
+    } catch (PDOException $e) { }
 
     // Seed default Admin user if not existing
     $adminEmail = 'ashishlabade@sbjit.edu.in';

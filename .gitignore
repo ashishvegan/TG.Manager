@@ -1,0 +1,28 @@
+# Databases
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-wal
+*.sqlite-shm
+
+# Server Backups
+backups/*
+!backups/.gitkeep
+
+# Uploaded Files
+uploads/*
+!uploads/.gitkeep
+
+# Environment & Secret Keys
+.env
+.env.*
+*.key
+*.pem
+config.local.php
+*.log
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,23 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Direct API call
+    RewriteRule ^api/?$ api.php [L,QSA]
+    RewriteRule ^api\.php$ api.php [L,QSA]
+
+    # Serve existing files and directories directly
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Hide .php extension & route through index.php
+    RewriteRule ^login/?$ index.php?route=login [L,QSA]
+    RewriteRule ^logout/?$ index.php?route=logout [L,QSA]
+    RewriteRule ^dashboard/?$ index.php?route=dashboard [L,QSA]
+    RewriteRule ^admin/?$ index.php?route=admin [L,QSA]
+    RewriteRule ^oauth-callback/?$ index.php?route=oauth-callback [L,QSA]
+
+    # Catch-all to index.php
+    RewriteRule ^ index.php [L,QSA]
+</IfModule>

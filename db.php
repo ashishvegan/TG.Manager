@@ -71,6 +71,18 @@ try {
         $pdo->exec("ALTER TABLE users ADD COLUMN last_login_at DATETIME;");
     } catch (PDOException $e) { }
 
+    try {
+        $pdo->exec("ALTER TABLE users ADD COLUMN usn_no TEXT;");
+    } catch (PDOException $e) { }
+
+    try {
+        $pdo->exec("ALTER TABLE users ADD COLUMN semester TEXT;");
+    } catch (PDOException $e) { }
+
+    try {
+        $pdo->exec("ALTER TABLE users ADD COLUMN current_section TEXT;");
+    } catch (PDOException $e) { }
+
     // Seed default Admin user if not existing
     $adminEmail = 'ashishlabade@sbjit.edu.in';
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM users WHERE email = ?");

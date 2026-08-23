@@ -105,6 +105,9 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &
         $targetUserId = (is_admin() && isset($_POST['user_id'])) ? intval($_POST['user_id']) : $user['id'];
 
         $studentName = sanitize(isset($_POST['student_name']) ? $_POST['student_name'] : '');
+        $usnNo = strtoupper(sanitize(isset($_POST['usn_no']) ? $_POST['usn_no'] : ''));
+        $semester = sanitize(isset($_POST['semester']) ? $_POST['semester'] : '');
+        $currentSection = strtoupper(sanitize(isset($_POST['current_section']) ? $_POST['current_section'] : ''));
         $studentCallingNo = sanitize(isset($_POST['student_calling_no']) ? $_POST['student_calling_no'] : '');
         $studentWhatsappNo = sanitize(isset($_POST['student_whatsapp_no']) ? $_POST['student_whatsapp_no'] : '');
         $parentsName = sanitize(isset($_POST['parents_name']) ? $_POST['parents_name'] : '');
@@ -116,7 +119,7 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &
         $bloodGroup = sanitize(isset($_POST['blood_group']) ? $_POST['blood_group'] : '');
 
         // Validation for mandatory fields
-        if (empty($studentName) || empty($studentCallingNo) || empty($studentWhatsappNo) || empty($parentsName) || empty($parentsWhatsapp) || empty($parentsCallingNo) || empty($currentAddress) || empty($permanentAddress)) {
+        if (empty($studentName) || empty($usnNo) || empty($semester) || empty($currentSection) || empty($studentCallingNo) || empty($studentWhatsappNo) || empty($parentsName) || empty($parentsWhatsapp) || empty($parentsCallingNo) || empty($currentAddress) || empty($permanentAddress)) {
             $_SESSION['error'] = 'Please fill in all mandatory fields (*).';
             $ref = isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : '/dashboard';
             header("Location: " . $ref);
@@ -137,11 +140,11 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &
         }
 
         if ($profilePhotoPath) {
-            $stmt = $pdo->prepare("UPDATE users SET student_name=?, student_calling_no=?, student_whatsapp_no=?, parents_name=?, parents_whatsapp=?, parents_calling_no=?, parents_email=?, current_address=?, permanent_address=?, blood_group=?, profile_photo=?, updated_at=datetime('now') WHERE id=?");
-            $stmt->execute([$studentName, $studentCallingNo, $studentWhatsappNo, $parentsName, $parentsWhatsapp, $parentsCallingNo, $parentsEmail, $currentAddress, $permanentAddress, $bloodGroup, $profilePhotoPath, $targetUserId]);
+            $stmt = $pdo->prepare("UPDATE users SET student_name=?, usn_no=?, semester=?, current_section=?, student_calling_no=?, student_whatsapp_no=?, parents_name=?, parents_whatsapp=?, parents_calling_no=?, parents_email=?, current_address=?, permanent_address=?, blood_group=?, profile_photo=?, updated_at=datetime('now') WHERE id=?");
+            $stmt->execute([$studentName, $usnNo, $semester, $currentSection, $studentCallingNo, $studentWhatsappNo, $parentsName, $parentsWhatsapp, $parentsCallingNo, $parentsEmail, $currentAddress, $permanentAddress, $bloodGroup, $profilePhotoPath, $targetUserId]);
         } else {
-            $stmt = $pdo->prepare("UPDATE users SET student_name=?, student_calling_no=?, student_whatsapp_no=?, parents_name=?, parents_whatsapp=?, parents_calling_no=?, parents_email=?, current_address=?, permanent_address=?, blood_group=?, updated_at=datetime('now') WHERE id=?");
-            $stmt->execute([$studentName, $studentCallingNo, $studentWhatsappNo, $parentsName, $parentsWhatsapp, $parentsCallingNo, $parentsEmail, $currentAddress, $permanentAddress, $bloodGroup, $targetUserId]);
+            $stmt = $pdo->prepare("UPDATE users SET student_name=?, usn_no=?, semester=?, current_section=?, student_calling_no=?, student_whatsapp_no=?, parents_name=?, parents_whatsapp=?, parents_calling_no=?, parents_email=?, current_address=?, permanent_address=?, blood_group=?, updated_at=datetime('now') WHERE id=?");
+            $stmt->execute([$studentName, $usnNo, $semester, $currentSection, $studentCallingNo, $studentWhatsappNo, $parentsName, $parentsWhatsapp, $parentsCallingNo, $parentsEmail, $currentAddress, $permanentAddress, $bloodGroup, $targetUserId]);
         }
 
         $_SESSION['success'] = 'Profile updated successfully!';
@@ -801,6 +804,20 @@ $currentUser = current_user();
                                     <span class="text-slate-400 block font-medium">Student Name*</span>
                                     <span class="text-slate-200 font-semibold"><?= sanitize(isset($currentUser['student_name']) ? $currentUser['student_name'] : 'Not set') ?></span>
                                 </div>
+                                <div class="grid grid-cols-3 gap-2 bg-slate-800/80 p-2.5 rounded-xl border border-slate-700/60">
+                                    <div>
+                                        <span class="text-slate-400 block font-medium">USN No.*</span>
+                                        <span class="text-purple-300 font-bold font-mono"><?= sanitize(isset($currentUser['usn_no']) ? $currentUser['usn_no'] : '-') ?></span>
+                                    </div>
+                                    <div>
+                                        <span class="text-slate-400 block font-medium">Semester*</span>
+                                        <span class="text-indigo-300 font-bold"><?= sanitize(isset($currentUser['semester']) ? $currentUser['semester'] : '-') ?></span>
+                                    </div>
+                                    <div>
+                                        <span class="text-slate-400 block font-medium">Section*</span>
+                                        <span class="text-emerald-300 font-bold"><?= sanitize(isset($currentUser['current_section']) ? $currentUser['current_section'] : '-') ?></span>
+                                    </div>
+                                </div>
                                 <div>
                                     <span class="text-slate-400 block font-medium">Student Email (Hardcoded)</span>
                                     <span class="text-slate-200 font-semibold font-mono"><?= sanitize($currentUser['email']) ?></span>
@@ -972,6 +989,9 @@ $currentUser = current_user();
 
                                     $searchStr = strtolower(sanitize(
                                         (isset($st['student_name']) ? $st['student_name'] : '') . ' ' . 
+                                        (isset($st['usn_no']) ? $st['usn_no'] : '') . ' ' . 
+                                        (isset($st['semester']) ? $st['semester'] : '') . ' ' . 
+                                        (isset($st['current_section']) ? $st['current_section'] : '') . ' ' . 
                                         $st['email'] . ' ' . 
                                         (isset($st['student_calling_no']) ? $st['student_calling_no'] : '') . ' ' . 
                                         (isset($st['parents_name']) ? $st['parents_name'] : '') . ' ' . 
@@ -1009,13 +1029,15 @@ $currentUser = current_user();
                                             <h4 class="text-sm font-bold text-white truncate"><?= sanitize(isset($st['student_name']) ? $st['student_name'] : 'Unnamed Student') ?></h4>
                                             <p class="text-xs text-slate-400 truncate"><?= sanitize($st['email']) ?></p>
                                             <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                                <span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 font-mono text-[10px] font-bold">
+                                                    USN: <?= sanitize(isset($st['usn_no']) ? $st['usn_no'] : 'N/A') ?>
+                                                </span>
+                                                <span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 text-[10px] font-bold">
+                                                    Sem <?= sanitize(isset($st['semester']) ? $st['semester'] : '-') ?> • Sec <?= sanitize(isset($st['current_section']) ? $st['current_section'] : '-') ?>
+                                                </span>
                                                 <?php if (!empty($st['rfid_code'])): ?>
                                                     <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[10px]">
                                                         RFID: <?= sanitize($st['rfid_code']) ?>
-                                                    </span>
-                                                <?php else: ?>
-                                                    <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[10px]">
-                                                        No RFID
                                                     </span>
                                                 <?php endif; ?>
                                                 <span class="text-[10px] text-slate-400"><?= $stDocsCount ?> doc(s)</span>
@@ -1093,6 +1115,21 @@ $currentUser = current_user();
                     <div>
                         <label class="block font-semibold text-slate-200 mb-1">Profile Photo*</label>
                         <input type="file" name="profile_photo" accept="image/*" onchange="previewImage(this, 'edit_photo_preview')" class="text-slate-400 text-xs">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block font-semibold text-slate-200 mb-1">USN No.*</label>
+                        <input type="text" name="usn_no" id="edit_usn_no" required placeholder="e.g. CS24001" value="<?= sanitize(isset($currentUser['usn_no']) ? $currentUser['usn_no'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono uppercase focus:outline-none focus:border-purple-500">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-200 mb-1">Semester*</label>
+                        <input type="text" name="semester" id="edit_semester" required placeholder="e.g. 5" value="<?= sanitize(isset($currentUser['semester']) ? $currentUser['semester'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-200 mb-1">Current Section*</label>
+                        <input type="text" name="current_section" id="edit_current_section" required placeholder="e.g. A" value="<?= sanitize(isset($currentUser['current_section']) ? $currentUser['current_section'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold uppercase focus:outline-none focus:border-purple-500">
                     </div>
                 </div>
 
@@ -1712,6 +1749,9 @@ $currentUser = current_user();
         function editStudentProfile(user) {
             document.getElementById('edit_user_id').value = user.id;
             document.getElementById('edit_student_name').value = user.student_name || '';
+            document.getElementById('edit_usn_no').value = user.usn_no || '';
+            document.getElementById('edit_semester').value = user.semester || '';
+            document.getElementById('edit_current_section').value = user.current_section || '';
             document.getElementById('edit_student_email').value = user.email || '';
             document.getElementById('edit_student_calling_no').value = user.student_calling_no || '';
             document.getElementById('edit_student_whatsapp_no').value = user.student_whatsapp_no || '';

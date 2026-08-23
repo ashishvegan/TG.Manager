@@ -43,6 +43,7 @@ h1, h2, h3, h4, .brand-font {
 
 .grad-bg-primary {
     background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #db2777 100%);
+    color: #ffffff !important;
 }
 
 .grad-bg-primary-hover:hover {
@@ -51,76 +52,42 @@ h1, h2, h3, h4, .brand-font {
 
 .grad-bg-emerald {
     background: linear-gradient(135deg, #059669 0%, #0d9488 50%, #0284c7 100%);
+    color: #ffffff !important;
 }
 
 .grad-bg-amber {
     background: linear-gradient(135deg, #d97706 0%, #ea580c 50%, #dc2626 100%);
+    color: #ffffff !important;
 }
 
 .grad-bg-dark {
     background: linear-gradient(135deg, #1e1b4b 0%, #311042 50%, #0f172a 100%);
+    color: #ffffff !important;
 }
 
-/* Dynamic Dark & Light Theme Container Styling */
+/* Glassmorphism Card Containers */
 .grad-bg-card-dark {
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(241, 245, 249, 0.95));
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.9), rgba(241, 245, 249, 0.95));
     color: #0f172a;
     backdrop-filter: blur(12px);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.08);
     transition: all 0.3s ease;
 }
 
 html.dark .grad-bg-card-dark {
     background: linear-gradient(145deg, rgba(30, 27, 75, 0.4), rgba(15, 23, 42, 0.7));
     color: #f8fafc;
-}
-
-/* Glassmorphism Borders & Shadows */
-.glass-border-dark {
-    border: 1px solid rgba(203, 213, 225, 0.8);
-    box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.08);
-}
-
-html.dark .glass-border-dark {
     border: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
 }
 
-/* Light Theme Card Text Overrides */
-html:not(.dark) .text-white {
-    color: #0f172a !important;
+.glass-border-dark {
+    border: 1px solid rgba(226, 232, 240, 0.9);
 }
 
-html:not(.dark) .text-slate-100, html:not(.dark) .text-slate-200, html:not(.dark) .text-slate-300 {
-    color: #334155 !important;
-}
-
-html:not(.dark) .text-slate-400 {
-    color: #64748b !important;
-}
-
-html:not(.dark) .bg-slate-800, html:not(.dark) .bg-slate-800\/60, html:not(.dark) .bg-slate-800\/50, html:not(.dark) .bg-slate-800\/80 {
-    background-color: #f1f5f9 !important;
-    border-color: #cbd5e1 !important;
-}
-
-html:not(.dark) .bg-slate-900, html:not(.dark) .bg-slate-900\/80, html:not(.dark) .bg-slate-900\/90 {
-    background-color: #ffffff !important;
-    border-color: #e2e8f0 !important;
-}
-
-html:not(.dark) .border-slate-800, html:not(.dark) .border-slate-700 {
-    border-color: #e2e8f0 !important;
-}
-
-/* Header & Nav Light Theme */
-html:not(.dark) header {
-    background-color: rgba(255, 255, 255, 0.85) !important;
-    border-bottom-color: #e2e8f0 !important;
-}
-
-/* Preserving White Text inside Explicit Gradient Containers */
-.grad-bg-primary *, .grad-bg-emerald *, .grad-bg-amber *, .grad-bg-dark * {
-    color: inherit;
+html.dark .glass-border-dark {
+    border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 /* Micro Animations */
@@ -161,12 +128,12 @@ html:not(.dark) header {
     background: rgba(99, 102, 241, 0.6);
 }
 
-/* Modal Overlay Styling */
+/* Modal Backdrop */
 .modal-backdrop {
-    background-color: rgba(9, 13, 22, 0.75);
+    background-color: rgba(15, 23, 42, 0.5);
     backdrop-filter: blur(6px);
 }
 
-html:not(.dark) .modal-backdrop {
-    background-color: rgba(15, 23, 42, 0.5);
+html.dark .modal-backdrop {
+    background-color: rgba(9, 13, 22, 0.75);
 }

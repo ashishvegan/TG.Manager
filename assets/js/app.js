@@ -2,32 +2,6 @@
  * TG 3.0 by AshishVegan - Application Frontend Script
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-    initTheme();
-});
-
-// Theme Management
-function initTheme() {
-    const savedTheme = localStorage.getItem('tg_theme') || 'dark';
-    setTheme(savedTheme);
-}
-
-function toggleTheme() {
-    const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-    setTheme(newTheme);
-}
-
-function setTheme(theme) {
-    if (theme === 'dark') {
-        document.documentElement.classList.add('dark');
-        localStorage.setItem('tg_theme', 'dark');
-    } else {
-        document.documentElement.classList.remove('dark');
-        localStorage.setItem('tg_theme', 'light');
-    }
-}
-
 // Modal Control System
 function openModal(modalId) {
     const modal = document.getElementById(modalId);

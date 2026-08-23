@@ -320,7 +320,30 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &
             exit;
         }
 
-        // 11. Delete Diary Action
+        // 11. Update Diary Entry Action (Admin)
+        if ($action === 'update-diary') {
+            $diaryId = intval(isset($_POST['diary_id']) ? $_POST['diary_id'] : 0);
+            $title = sanitize(isset($_POST['title']) ? $_POST['title'] : 'Diary Note');
+            $content = sanitize(isset($_POST['content']) ? $_POST['content'] : '');
+
+            if ($diaryId > 0) {
+                $upd = $pdo->prepare("UPDATE diaries SET title = ?, content = ? WHERE id = ?");
+                $upd->execute([$title, $content, $diaryId]);
+
+                if (isset($_FILES['diary_file']) && $_FILES['diary_file']['error'] === UPLOAD_ERR_OK) {
+                    $ext = strtolower(pathinfo($_FILES['diary_file']['name'], PATHINFO_EXTENSION));
+                    $filename = 'diary_' . time() . '_' . rand(100, 999) . '.' . $ext;
+                    if (move_uploaded_file($_FILES['diary_file']['tmp_name'], UPLOADS_DIR . '/' . $filename)) {
+                        $pdo->prepare("UPDATE diaries SET file_path = ? WHERE id = ?")->execute(['/uploads/' . $filename, $diaryId]);
+                    }
+                }
+                $_SESSION['success'] = 'Diary entry updated successfully!';
+            }
+            header("Location: /admin");
+            exit;
+        }
+
+        // 12. Delete Diary Action
         if ($action === 'delete-diary') {
             $diaryId = intval(isset($_POST['diary_id']) ? $_POST['diary_id'] : 0);
             $stmt = $pdo->prepare("DELETE FROM diaries WHERE id = ?");
@@ -330,7 +353,7 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &
             exit;
         }
 
-        // 12. Update App Settings
+        // 13. Update App Settings
         if ($action === 'update-settings') {
             set_setting('app_name', sanitize(isset($_POST['app_name']) ? $_POST['app_name'] : 'TG 3.0 by AshishVegan'));
             set_setting('footer_text', sanitize(isset($_POST['footer_text']) ? $_POST['footer_text'] : 'Developed by Ashish Vegan'));
@@ -345,7 +368,7 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &
             exit;
         }
 
-        // 13. Database Backup Action
+        // 14. Database Backup Action
         if ($action === 'backup-db') {
             $backupFile = perform_db_backup();
             if ($backupFile) {
@@ -357,7 +380,7 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' &
             exit;
         }
 
-        // 14. Database Restore Action
+        // 15. Database Restore Action
         if ($action === 'restore-db') {
             if (isset($_FILES['restore_file']) && $_FILES['restore_file']['error'] === UPLOAD_ERR_OK) {
                 $tmpName = $_FILES['restore_file']['tmp_name'];
@@ -588,8 +611,8 @@ $currentUser = current_user();
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457-.39-2.823-1.07-4"></path>
                             </svg>
                         </div>
-                        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Welcome to <?= sanitize($appName) ?></h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Sign in using your official Google Account to access your profile & diary</p>
+                        <h2 class="text-2xl font-extrabold text-white tracking-tight">Welcome to <?= sanitize($appName) ?></h2>
+                        <p class="text-xs text-slate-400 mt-2">Sign in using your official Google Account to access your profile & diary</p>
                     </div>
 
                     <?php if (!empty($googleClientId)): ?>
@@ -659,11 +682,11 @@ $currentUser = current_user();
                         <div class="grad-bg-card-dark glass-border-dark rounded-3xl p-6 shadow-xl">
                             <div class="flex items-center justify-between mb-6">
                                 <div>
-                                    <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center space-x-2">
-                                        <svg class="w-5 h-5 text-purple-500 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                    <h3 class="text-lg font-bold text-white flex items-center space-x-2">
+                                        <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                                         <span>My Uploaded Documents</span>
                                     </h3>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400">View, preview and manage your official documents</p>
+                                    <p class="text-xs text-slate-400">View, preview and manage your official documents</p>
                                 </div>
                                 <button onclick="openModal('modalAddDocument')" class="p-2 rounded-xl grad-bg-primary text-white hover:opacity-90 transition-opacity">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
@@ -679,27 +702,27 @@ $currentUser = current_user();
                             <?php if (count($docs) > 0): ?>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <?php foreach ($docs as $doc): ?>
-                                        <div class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/50 hover:border-purple-500/40 transition-all flex flex-col justify-between space-y-3 group">
+                                        <div class="p-4 rounded-2xl bg-slate-800/60 border border-slate-700/50 hover:border-purple-500/40 transition-all flex flex-col justify-between space-y-3 group">
                                             <div class="flex items-start justify-between">
                                                 <div class="flex items-center space-x-3">
                                                     <div class="w-10 h-10 rounded-xl grad-bg-emerald flex items-center justify-center text-white font-bold uppercase text-xs">
                                                         <?= sanitize(substr($doc['file_type'], 0, 3)) ?>
                                                     </div>
                                                     <div>
-                                                        <h4 class="text-sm font-semibold text-slate-800 dark:text-slate-200 group-hover:text-purple-600 dark:group-hover:text-purple-300 transition-colors line-clamp-1"><?= sanitize($doc['document_name']) ?></h4>
-                                                        <p class="text-[11px] text-slate-500 dark:text-slate-400"><?= format_datetime($doc['created_at']) ?></p>
+                                                        <h4 class="text-sm font-semibold text-slate-200 group-hover:text-purple-300 transition-colors line-clamp-1"><?= sanitize($doc['document_name']) ?></h4>
+                                                        <p class="text-[11px] text-slate-400"><?= format_datetime($doc['created_at']) ?></p>
                                                     </div>
                                                 </div>
                                             </div>
 
-                                            <div class="flex items-center space-x-2 pt-2 border-t border-slate-200 dark:border-slate-700/40">
-                                                <a href="<?= sanitize($doc['file_path']) ?>" target="_blank" class="flex-1 py-1.5 px-3 rounded-xl bg-slate-200 dark:bg-slate-700/50 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs text-center text-slate-800 dark:text-slate-200 font-medium transition-colors">
+                                            <div class="flex items-center space-x-2 pt-2 border-t border-slate-700/40">
+                                                <a href="<?= sanitize($doc['file_path']) ?>" target="_blank" class="flex-1 py-1.5 px-3 rounded-xl bg-slate-700/50 hover:bg-slate-700 text-xs text-center text-slate-200 font-medium transition-colors">
                                                     Preview / Download
                                                 </a>
                                                 <form method="POST" action="?action=delete-document" onsubmit="return confirm('Delete this document?');">
                                                     <input type="hidden" name="action" value="delete-document">
                                                     <input type="hidden" name="doc_id" value="<?= $doc['id'] ?>">
-                                                    <button type="submit" class="p-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 dark:text-red-400">
+                                                    <button type="submit" class="p-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                                     </button>
                                                 </form>
@@ -708,9 +731,9 @@ $currentUser = current_user();
                                     <?php endforeach; ?>
                                 </div>
                             <?php else: ?>
-                                <div class="text-center py-10 bg-slate-100 dark:bg-slate-800/30 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
-                                    <svg class="w-12 h-12 text-slate-400 dark:text-slate-500 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400">No documents uploaded yet.</p>
+                                <div class="text-center py-10 bg-slate-800/30 rounded-2xl border border-dashed border-slate-700">
+                                    <svg class="w-12 h-12 text-slate-500 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                                    <p class="text-xs text-slate-400">No documents uploaded yet.</p>
                                     <button onclick="openModal('modalAddDocument')" class="mt-3 px-4 py-2 rounded-xl grad-bg-primary text-white text-xs font-semibold">Upload First Document</button>
                                 </div>
                             <?php endif; ?>
@@ -718,8 +741,8 @@ $currentUser = current_user();
 
                         <!-- Read-Only Diary Section for Student -->
                         <div class="grad-bg-card-dark glass-border-dark rounded-3xl p-6 shadow-xl">
-                            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center space-x-2">
-                                <svg class="w-5 h-5 text-indigo-500 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <h3 class="text-lg font-bold text-white mb-4 flex items-center space-x-2">
+                                <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                 <span>My Teacher / Scan Diary Timeline</span>
                             </h3>
 
@@ -730,21 +753,21 @@ $currentUser = current_user();
                             ?>
 
                             <?php if (count($diaries) > 0): ?>
-                                <div class="relative border-l-2 border-slate-300 dark:border-slate-700 ml-4 space-y-6">
+                                <div class="relative border-l-2 border-slate-700 ml-4 space-y-6">
                                     <?php foreach ($diaries as $d): ?>
                                         <div class="relative pl-6">
                                             <span class="absolute -left-[9px] top-1 w-4 h-4 rounded-full <?= $d['is_rfid_scan'] ? 'bg-emerald-500 ring-4 ring-emerald-500/20' : 'bg-purple-500 ring-4 ring-purple-500/20' ?>"></span>
-                                            <div class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/40">
+                                            <div class="p-4 rounded-2xl bg-slate-800/50 border border-slate-700/40 space-y-2">
                                                 <div class="flex items-center justify-between">
-                                                    <h4 class="text-sm font-bold text-slate-800 dark:text-slate-200"><?= sanitize(isset($d['title']) ? $d['title'] : 'Scan / Diary Note') ?></h4>
-                                                    <span class="text-[11px] font-mono text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20">
+                                                    <h4 class="text-sm font-bold text-slate-200"><?= sanitize(isset($d['title']) ? $d['title'] : 'Scan / Diary Note') ?></h4>
+                                                    <span class="text-[11px] font-mono text-purple-400 bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20">
                                                         <?= format_date($d['entry_date']) ?> • <?= format_time($d['entry_time']) ?>
                                                     </span>
                                                 </div>
-                                                <p class="text-xs text-slate-600 dark:text-slate-300 mt-2 leading-relaxed whitespace-pre-line"><?= sanitize($d['content']) ?></p>
+                                                <p class="text-xs text-slate-300 mt-2 leading-relaxed whitespace-pre-line"><?= sanitize($d['content']) ?></p>
                                                 <?php if (!empty($d['file_path'])): ?>
                                                     <div class="mt-3">
-                                                        <a href="<?= sanitize($d['file_path']) ?>" target="_blank" class="inline-flex items-center space-x-2 text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
+                                                        <a href="<?= sanitize($d['file_path']) ?>" target="_blank" class="inline-flex items-center space-x-2 text-xs text-indigo-400 hover:text-indigo-300 font-medium">
                                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
                                                             <span>View Attached File</span>
                                                         </a>
@@ -755,7 +778,7 @@ $currentUser = current_user();
                                     <?php endforeach; ?>
                                 </div>
                             <?php else: ?>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 italic">No diary entries recorded for you yet.</p>
+                                <p class="text-xs text-slate-400 italic">No diary entries recorded for you yet.</p>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -763,59 +786,59 @@ $currentUser = current_user();
                     <!-- Right 1 Column: Profile Info Summary Card -->
                     <div class="space-y-6">
                         <div class="grad-bg-card-dark glass-border-dark rounded-3xl p-6 shadow-xl space-y-4">
-                            <h3 class="text-md font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center justify-between">
+                            <h3 class="text-md font-bold text-white border-b border-slate-800 pb-3 flex items-center justify-between">
                                 <span>Profile Information</span>
-                                <span class="text-[10px] text-purple-600 dark:text-purple-400 uppercase font-mono">* Mandatory</span>
+                                <span class="text-[10px] text-purple-400 uppercase font-mono">* Mandatory</span>
                             </h3>
 
                             <div class="space-y-3 text-xs">
                                 <div>
-                                    <span class="text-slate-500 dark:text-slate-400 block font-medium">Student Name*</span>
-                                    <span class="text-slate-800 dark:text-slate-200 font-semibold"><?= sanitize(isset($currentUser['student_name']) ? $currentUser['student_name'] : 'Not set') ?></span>
+                                    <span class="text-slate-400 block font-medium">Student Name*</span>
+                                    <span class="text-slate-200 font-semibold"><?= sanitize(isset($currentUser['student_name']) ? $currentUser['student_name'] : 'Not set') ?></span>
                                 </div>
                                 <div>
-                                    <span class="text-slate-500 dark:text-slate-400 block font-medium">Student Email (Hardcoded)</span>
-                                    <span class="text-slate-800 dark:text-slate-200 font-semibold font-mono"><?= sanitize($currentUser['email']) ?></span>
+                                    <span class="text-slate-400 block font-medium">Student Email (Hardcoded)</span>
+                                    <span class="text-slate-200 font-semibold font-mono"><?= sanitize($currentUser['email']) ?></span>
                                 </div>
                                 <div class="grid grid-cols-2 gap-2">
                                     <div>
-                                        <span class="text-slate-500 dark:text-slate-400 block font-medium">Calling No.*</span>
-                                        <span class="text-slate-800 dark:text-slate-200 font-semibold"><?= sanitize(isset($currentUser['student_calling_no']) ? $currentUser['student_calling_no'] : '-') ?></span>
+                                        <span class="text-slate-400 block font-medium">Calling No.*</span>
+                                        <span class="text-slate-200 font-semibold"><?= sanitize(isset($currentUser['student_calling_no']) ? $currentUser['student_calling_no'] : '-') ?></span>
                                     </div>
                                     <div>
-                                        <span class="text-slate-500 dark:text-slate-400 block font-medium">WhatsApp No.*</span>
-                                        <span class="text-slate-800 dark:text-slate-200 font-semibold"><?= sanitize(isset($currentUser['student_whatsapp_no']) ? $currentUser['student_whatsapp_no'] : '-') ?></span>
+                                        <span class="text-slate-400 block font-medium">WhatsApp No.*</span>
+                                        <span class="text-slate-200 font-semibold"><?= sanitize(isset($currentUser['student_whatsapp_no']) ? $currentUser['student_whatsapp_no'] : '-') ?></span>
                                     </div>
                                 </div>
-                                <div class="border-t border-slate-200 dark:border-slate-800 pt-3">
-                                    <span class="text-slate-500 dark:text-slate-400 block font-medium">Parents Name*</span>
-                                    <span class="text-slate-800 dark:text-slate-200 font-semibold"><?= sanitize(isset($currentUser['parents_name']) ? $currentUser['parents_name'] : '-') ?></span>
+                                <div class="border-t border-slate-800 pt-3">
+                                    <span class="text-slate-400 block font-medium">Parents Name*</span>
+                                    <span class="text-slate-200 font-semibold"><?= sanitize(isset($currentUser['parents_name']) ? $currentUser['parents_name'] : '-') ?></span>
                                 </div>
                                 <div class="grid grid-cols-2 gap-2">
                                     <div>
-                                        <span class="text-slate-500 dark:text-slate-400 block font-medium">Parents Calling*</span>
-                                        <span class="text-slate-800 dark:text-slate-200 font-semibold"><?= sanitize(isset($currentUser['parents_calling_no']) ? $currentUser['parents_calling_no'] : '-') ?></span>
+                                        <span class="text-slate-400 block font-medium">Parents Calling*</span>
+                                        <span class="text-slate-200 font-semibold"><?= sanitize(isset($currentUser['parents_calling_no']) ? $currentUser['parents_calling_no'] : '-') ?></span>
                                     </div>
                                     <div>
-                                        <span class="text-slate-500 dark:text-slate-400 block font-medium">Parents WhatsApp*</span>
-                                        <span class="text-slate-800 dark:text-slate-200 font-semibold"><?= sanitize(isset($currentUser['parents_whatsapp']) ? $currentUser['parents_whatsapp'] : '-') ?></span>
+                                        <span class="text-slate-400 block font-medium">Parents WhatsApp*</span>
+                                        <span class="text-slate-200 font-semibold"><?= sanitize(isset($currentUser['parents_whatsapp']) ? $currentUser['parents_whatsapp'] : '-') ?></span>
                                     </div>
                                 </div>
                                 <div>
-                                    <span class="text-slate-500 dark:text-slate-400 block font-medium">Parents Email</span>
-                                    <span class="text-slate-800 dark:text-slate-200 font-semibold"><?= sanitize(isset($currentUser['parents_email']) ? $currentUser['parents_email'] : '-') ?></span>
+                                    <span class="text-slate-400 block font-medium">Parents Email</span>
+                                    <span class="text-slate-200 font-semibold"><?= sanitize(isset($currentUser['parents_email']) ? $currentUser['parents_email'] : '-') ?></span>
                                 </div>
-                                <div class="border-t border-slate-200 dark:border-slate-800 pt-3">
-                                    <span class="text-slate-500 dark:text-slate-400 block font-medium">Current Address*</span>
-                                    <span class="text-slate-800 dark:text-slate-200"><?= sanitize(isset($currentUser['current_address']) ? $currentUser['current_address'] : '-') ?></span>
-                                </div>
-                                <div>
-                                    <span class="text-slate-500 dark:text-slate-400 block font-medium">Permanent Address*</span>
-                                    <span class="text-slate-800 dark:text-slate-200"><?= sanitize(isset($currentUser['permanent_address']) ? $currentUser['permanent_address'] : '-') ?></span>
+                                <div class="border-t border-slate-800 pt-3">
+                                    <span class="text-slate-400 block font-medium">Current Address*</span>
+                                    <span class="text-slate-200"><?= sanitize(isset($currentUser['current_address']) ? $currentUser['current_address'] : '-') ?></span>
                                 </div>
                                 <div>
-                                    <span class="text-slate-500 dark:text-slate-400 block font-medium">Blood Group</span>
-                                    <span class="text-purple-600 dark:text-purple-300 font-bold"><?= sanitize(isset($currentUser['blood_group']) ? $currentUser['blood_group'] : '-') ?></span>
+                                    <span class="text-slate-400 block font-medium">Permanent Address*</span>
+                                    <span class="text-slate-200"><?= sanitize(isset($currentUser['permanent_address']) ? $currentUser['permanent_address'] : '-') ?></span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400 block font-medium">Blood Group</span>
+                                    <span class="text-purple-300 font-bold"><?= sanitize(isset($currentUser['blood_group']) ? $currentUser['blood_group'] : '-') ?></span>
                                 </div>
                             </div>
 
@@ -840,8 +863,13 @@ $currentUser = current_user();
 
                     <?php
                         $trashedCount = $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'student' AND is_trashed = 1")->fetchColumn();
+                        $totalDiariesCount = $pdo->query("SELECT COUNT(*) FROM diaries")->fetchColumn();
                     ?>
                     <div class="flex flex-wrap gap-2">
+                        <button onclick="openModal('modalAllDiaries')" class="px-4 py-2.5 rounded-xl grad-bg-primary text-white text-xs font-bold shadow-lg hover:opacity-90 flex items-center space-x-2">
+                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                            <span>Diaries History (<?= $totalDiariesCount ?>)</span>
+                        </button>
                         <button onclick="openModal('modalBulkDiary')" class="px-4 py-2.5 rounded-xl grad-bg-emerald text-white text-xs font-bold shadow-lg hover:opacity-90 flex items-center space-x-2">
                             <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                             <span>Write Bulk Diary</span>
@@ -868,18 +896,18 @@ $currentUser = current_user();
                 <?php if (count($unassigned) > 0): ?>
                     <div class="grad-bg-card-dark glass-border-dark rounded-3xl p-6 border-l-4 border-amber-500">
                         <div class="flex items-center justify-between mb-4">
-                            <h3 class="text-sm font-bold text-amber-600 dark:text-amber-300 flex items-center space-x-2">
+                            <h3 class="text-sm font-bold text-amber-300 flex items-center space-x-2">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                                 <span>Recent Unassigned Scanned Cards (ESP8266 Live)</span>
                             </h3>
-                            <span class="text-xs text-slate-500 dark:text-slate-400">Assign or Dismiss scanned cards</span>
+                            <span class="text-xs text-slate-400">Assign or Dismiss scanned cards</span>
                         </div>
                         <div class="flex flex-wrap gap-3">
                             <?php foreach ($unassigned as $u): ?>
-                                <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center space-x-3">
+                                <div class="p-3 rounded-2xl bg-slate-800 border border-slate-700 flex items-center space-x-3">
                                     <div>
-                                        <span class="text-xs font-mono font-bold text-slate-800 dark:text-white block"><?= sanitize($u['rfid_tag']) ?></span>
-                                        <span class="text-[10px] text-slate-500 dark:text-slate-400"><?= format_datetime($u['scanned_at']) ?></span>
+                                        <span class="text-xs font-mono font-bold text-white block"><?= sanitize($u['rfid_tag']) ?></span>
+                                        <span class="text-[10px] text-slate-400"><?= format_datetime($u['scanned_at']) ?></span>
                                     </div>
                                     <div class="flex items-center space-x-2">
                                         <button onclick="openAssignModal('<?= sanitize($u['rfid_tag']) ?>')" class="px-3 py-1 rounded-xl grad-bg-primary text-white text-xs font-semibold shadow-md">
@@ -888,7 +916,7 @@ $currentUser = current_user();
                                         <form method="POST" action="?action=dismiss-unassigned-rfid" class="inline">
                                             <input type="hidden" name="action" value="dismiss-unassigned-rfid">
                                             <input type="hidden" name="rfid_tag" value="<?= sanitize($u['rfid_tag']) ?>">
-                                            <button type="submit" class="px-2.5 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-500 dark:text-red-400 text-xs font-semibold">
+                                            <button type="submit" class="px-2.5 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-400 text-xs font-semibold">
                                                 Dismiss
                                             </button>
                                         </form>
@@ -903,8 +931,8 @@ $currentUser = current_user();
                 <div class="grad-bg-card-dark glass-border-dark rounded-3xl p-6 shadow-xl">
                     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
                         <div>
-                            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Active Student Directory</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">View, edit profiles, assign RFID codes, and manage diaries</p>
+                            <h3 class="text-lg font-bold text-white">Active Student Directory</h3>
+                            <p class="text-xs text-slate-400">View, edit profiles, assign RFID codes, and manage student diaries</p>
                         </div>
                     </div>
 
@@ -919,49 +947,58 @@ $currentUser = current_user();
                                     $stDocs = $pdo->prepare("SELECT * FROM documents WHERE user_id = ?");
                                     $stDocs->execute([$st['id']]);
                                     $stDocsCount = $stDocs->rowCount();
+
+                                    $stDiaries = $pdo->prepare("SELECT * FROM diaries WHERE user_id = ? ORDER BY entry_date DESC, entry_time DESC");
+                                    $stDiaries->execute([$st['id']]);
+                                    $stDiariesList = $stDiaries->fetchAll();
+                                    $stDiariesCount = count($stDiariesList);
                                 ?>
-                                <div class="rounded-3xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 hover:border-purple-500/50 transition-all p-5 flex flex-col justify-between space-y-4">
+                                <div class="rounded-3xl bg-slate-800/60 border border-slate-700/60 hover:border-purple-500/50 transition-all p-5 flex flex-col justify-between space-y-4">
                                     <div class="flex items-start space-x-4">
                                         <img src="<?= !empty($st['profile_photo']) ? sanitize($st['profile_photo']) : 'https://api.dicebear.com/7.x/bottts/svg?seed=' . urlencode($st['email']) ?>" 
                                              class="w-14 h-14 rounded-2xl object-cover ring-2 ring-purple-500/40">
                                         <div class="flex-1 min-w-0">
-                                            <h4 class="text-sm font-bold text-slate-900 dark:text-white truncate"><?= sanitize(isset($st['student_name']) ? $st['student_name'] : 'Unnamed Student') ?></h4>
-                                            <p class="text-xs text-slate-500 dark:text-slate-400 truncate"><?= sanitize($st['email']) ?></p>
+                                            <h4 class="text-sm font-bold text-white truncate"><?= sanitize(isset($st['student_name']) ? $st['student_name'] : 'Unnamed Student') ?></h4>
+                                            <p class="text-xs text-slate-400 truncate"><?= sanitize($st['email']) ?></p>
                                             <div class="mt-2 flex items-center space-x-2">
                                                 <?php if (!empty($st['rfid_code'])): ?>
-                                                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 font-mono text-[10px]">
+                                                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[10px]">
                                                         RFID: <?= sanitize($st['rfid_code']) ?>
                                                     </span>
                                                 <?php else: ?>
-                                                    <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-600 dark:text-amber-300 text-[10px]">
+                                                    <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[10px]">
                                                         No RFID
                                                     </span>
                                                 <?php endif; ?>
-                                                <span class="text-[10px] text-slate-500 dark:text-slate-400"><?= $stDocsCount ?> doc(s)</span>
+                                                <span class="text-[10px] text-slate-400"><?= $stDocsCount ?> doc(s)</span>
+                                                <span class="text-[10px] text-purple-400 font-bold"><?= $stDiariesCount ?> diary</span>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div class="space-y-1 text-xs text-slate-600 dark:text-slate-300 border-t border-slate-200 dark:border-slate-700/50 pt-3">
-                                        <p><span class="text-slate-500 dark:text-slate-400">Phone:</span> <?= sanitize(isset($st['student_calling_no']) ? $st['student_calling_no'] : '-') ?></p>
-                                        <p><span class="text-slate-500 dark:text-slate-400">Parent:</span> <?= sanitize(isset($st['parents_name']) ? $st['parents_name'] : '-') ?> (<?= sanitize(isset($st['parents_calling_no']) ? $st['parents_calling_no'] : '-') ?>)</p>
+                                    <div class="space-y-1 text-xs text-slate-300 border-t border-slate-700/50 pt-3">
+                                        <p><span class="text-slate-400">Phone:</span> <?= sanitize(isset($st['student_calling_no']) ? $st['student_calling_no'] : '-') ?></p>
+                                        <p><span class="text-slate-400">Parent:</span> <?= sanitize(isset($st['parents_name']) ? $st['parents_name'] : '-') ?> (<?= sanitize(isset($st['parents_calling_no']) ? $st['parents_calling_no'] : '-') ?>)</p>
                                     </div>
 
                                     <!-- Action Buttons -->
-                                    <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-200 dark:border-slate-700/50">
-                                        <button onclick='editStudentProfile(<?= json_encode($st) ?>)' class="py-1.5 px-1.5 rounded-xl bg-slate-200 dark:bg-slate-700/60 hover:bg-slate-300 text-[11px] text-slate-800 dark:text-white font-semibold text-center">
+                                    <div class="grid grid-cols-5 gap-1 pt-2 border-t border-slate-700/50">
+                                        <button onclick='editStudentProfile(<?= json_encode($st) ?>)' class="py-1.5 px-1 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-[10px] text-white font-semibold text-center">
                                             Edit
                                         </button>
-                                        <button onclick='openStudentDocs(<?= json_encode($st) ?>, <?= json_encode($stDocs->fetchAll()) ?>)' class="py-1.5 px-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-600 dark:text-purple-300 text-[11px] font-semibold text-center">
+                                        <button onclick='openStudentDocs(<?= json_encode($st) ?>, <?= json_encode($stDocs->fetchAll()) ?>)' class="py-1.5 px-1 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 text-[10px] font-semibold text-center">
                                             Docs
                                         </button>
-                                        <button onclick='openWriteDiary(<?= $st['id'] ?>, "<?= addslashes(isset($st['student_name']) ? $st['student_name'] : '') ?>")' class="py-1.5 px-1.5 rounded-xl grad-bg-emerald text-white text-[11px] font-semibold text-center">
-                                            Diary
+                                        <button onclick='viewStudentDiaries(<?= json_encode($st) ?>, <?= json_encode($stDiariesList) ?>)' class="py-1.5 px-1 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-[10px] font-semibold text-center">
+                                            Diaries
+                                        </button>
+                                        <button onclick='openWriteDiary(<?= $st['id'] ?>, "<?= addslashes(isset($st['student_name']) ? $st['student_name'] : '') ?>")' class="py-1.5 px-1 rounded-xl grad-bg-emerald text-white text-[10px] font-semibold text-center">
+                                            +Write
                                         </button>
                                         <form method="POST" action="?action=trash-student" onsubmit="return confirm('Move student to Trash Bin?');" class="inline">
                                             <input type="hidden" name="action" value="trash-student">
                                             <input type="hidden" name="user_id" value="<?= $st['id'] ?>">
-                                            <button type="submit" title="Move to Trash" class="w-full py-1.5 px-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 dark:text-red-400 text-[11px] font-semibold text-center">
+                                            <button type="submit" title="Move to Trash" class="w-full py-1.5 px-1 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 text-[10px] font-semibold text-center">
                                                 Trash
                                             </button>
                                         </form>
@@ -970,7 +1007,7 @@ $currentUser = current_user();
                             <?php endforeach; ?>
                         </div>
                     <?php else: ?>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 italic">No active students in directory.</p>
+                        <p class="text-xs text-slate-400 italic">No active students in directory.</p>
                     <?php endif; ?>
                 </div>
             </div>
@@ -990,10 +1027,10 @@ $currentUser = current_user();
     <!-- 1. Modal: Edit Student Profile -->
     <div id="modalEditProfile" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
         <div class="grad-bg-card-dark glass-border-dark rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl animate-pop-up relative">
-            <button onclick="closeModal('modalEditProfile')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <button onclick="closeModal('modalEditProfile')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4" id="modalEditProfileTitle">Manage Profile Details</h3>
+            <h3 class="text-lg font-bold text-white mb-4" id="modalEditProfileTitle">Manage Profile Details</h3>
 
             <form method="POST" action="?action=update-profile" enctype="multipart/form-data" class="space-y-4 text-xs">
                 <input type="hidden" name="action" value="update-profile">
@@ -1003,63 +1040,63 @@ $currentUser = current_user();
                 <div class="flex items-center space-x-4">
                     <img id="edit_photo_preview" src="<?= !empty($currentUser['profile_photo']) ? sanitize($currentUser['profile_photo']) : 'https://api.dicebear.com/7.x/bottts/svg?seed=user' ?>" class="w-16 h-16 rounded-2xl object-cover ring-2 ring-purple-500">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Profile Photo*</label>
-                        <input type="file" name="profile_photo" accept="image/*" onchange="previewImage(this, 'edit_photo_preview')" class="text-slate-500 dark:text-slate-400 text-xs">
+                        <label class="block font-semibold text-slate-200 mb-1">Profile Photo*</label>
+                        <input type="file" name="profile_photo" accept="image/*" onchange="previewImage(this, 'edit_photo_preview')" class="text-slate-400 text-xs">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Student Name*</label>
-                        <input type="text" name="student_name" id="edit_student_name" required value="<?= sanitize(isset($currentUser['student_name']) ? $currentUser['student_name'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500">
+                        <label class="block font-semibold text-slate-200 mb-1">Student Name*</label>
+                        <input type="text" name="student_name" id="edit_student_name" required value="<?= sanitize(isset($currentUser['student_name']) ? $currentUser['student_name'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Student Email (Hardcoded)</label>
-                        <input type="email" id="edit_student_email" readonly value="<?= sanitize(isset($currentUser['email']) ? $currentUser['email'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
+                        <label class="block font-semibold text-slate-200 mb-1">Student Email (Hardcoded)</label>
+                        <input type="email" id="edit_student_email" readonly value="<?= sanitize(isset($currentUser['email']) ? $currentUser['email'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Student Calling No.*</label>
-                        <input type="text" name="student_calling_no" id="edit_student_calling_no" required value="<?= sanitize(isset($currentUser['student_calling_no']) ? $currentUser['student_calling_no'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500">
+                        <label class="block font-semibold text-slate-200 mb-1">Student Calling No.*</label>
+                        <input type="text" name="student_calling_no" id="edit_student_calling_no" required value="<?= sanitize(isset($currentUser['student_calling_no']) ? $currentUser['student_calling_no'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Student WhatsApp No.*</label>
-                        <input type="text" name="student_whatsapp_no" id="edit_student_whatsapp_no" required value="<?= sanitize(isset($currentUser['student_whatsapp_no']) ? $currentUser['student_whatsapp_no'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500">
+                        <label class="block font-semibold text-slate-200 mb-1">Student WhatsApp No.*</label>
+                        <input type="text" name="student_whatsapp_no" id="edit_student_whatsapp_no" required value="<?= sanitize(isset($currentUser['student_whatsapp_no']) ? $currentUser['student_whatsapp_no'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Parents Name*</label>
-                        <input type="text" name="parents_name" id="edit_parents_name" required value="<?= sanitize(isset($currentUser['parents_name']) ? $currentUser['parents_name'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500">
+                        <label class="block font-semibold text-slate-200 mb-1">Parents Name*</label>
+                        <input type="text" name="parents_name" id="edit_parents_name" required value="<?= sanitize(isset($currentUser['parents_name']) ? $currentUser['parents_name'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Parents WhatsApp No.*</label>
-                        <input type="text" name="parents_whatsapp" id="edit_parents_whatsapp" required value="<?= sanitize(isset($currentUser['parents_whatsapp']) ? $currentUser['parents_whatsapp'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500">
+                        <label class="block font-semibold text-slate-200 mb-1">Parents WhatsApp No.*</label>
+                        <input type="text" name="parents_whatsapp" id="edit_parents_whatsapp" required value="<?= sanitize(isset($currentUser['parents_whatsapp']) ? $currentUser['parents_whatsapp'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Parents Calling No.*</label>
-                        <input type="text" name="parents_calling_no" id="edit_parents_calling_no" required value="<?= sanitize(isset($currentUser['parents_calling_no']) ? $currentUser['parents_calling_no'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500">
+                        <label class="block font-semibold text-slate-200 mb-1">Parents Calling No.*</label>
+                        <input type="text" name="parents_calling_no" id="edit_parents_calling_no" required value="<?= sanitize(isset($currentUser['parents_calling_no']) ? $currentUser['parents_calling_no'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Parents Email</label>
-                        <input type="email" name="parents_email" id="edit_parents_email" value="<?= sanitize(isset($currentUser['parents_email']) ? $currentUser['parents_email'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500">
+                        <label class="block font-semibold text-slate-200 mb-1">Parents Email</label>
+                        <input type="email" name="parents_email" id="edit_parents_email" value="<?= sanitize(isset($currentUser['parents_email']) ? $currentUser['parents_email'] : '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Current Address*</label>
-                    <textarea name="current_address" id="edit_current_address" required rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"><?= sanitize(isset($currentUser['current_address']) ? $currentUser['current_address'] : '') ?></textarea>
+                    <label class="block font-semibold text-slate-200 mb-1">Current Address*</label>
+                    <textarea name="current_address" id="edit_current_address" required rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500"><?= sanitize(isset($currentUser['current_address']) ? $currentUser['current_address'] : '') ?></textarea>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Permanent Address*</label>
-                    <textarea name="permanent_address" id="edit_permanent_address" required rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"><?= sanitize(isset($currentUser['permanent_address']) ? $currentUser['permanent_address'] : '') ?></textarea>
+                    <label class="block font-semibold text-slate-200 mb-1">Permanent Address*</label>
+                    <textarea name="permanent_address" id="edit_permanent_address" required rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500"><?= sanitize(isset($currentUser['permanent_address']) ? $currentUser['permanent_address'] : '') ?></textarea>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Blood Group</label>
-                    <input type="text" name="blood_group" id="edit_blood_group" value="<?= sanitize(isset($currentUser['blood_group']) ? $currentUser['blood_group'] : '') ?>" placeholder="e.g. O+, A+" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500">
+                    <label class="block font-semibold text-slate-200 mb-1">Blood Group</label>
+                    <input type="text" name="blood_group" id="edit_blood_group" value="<?= sanitize(isset($currentUser['blood_group']) ? $currentUser['blood_group'] : '') ?>" placeholder="e.g. O+, A+" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500">
                 </div>
 
-                <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end space-x-3">
-                    <button type="button" onclick="closeModal('modalEditProfile')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300">Cancel</button>
+                <div class="pt-4 border-t border-slate-800 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('modalEditProfile')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
                     <button type="submit" class="px-5 py-2 rounded-xl grad-bg-primary text-white font-bold shadow-md">Save Changes</button>
                 </div>
             </form>
@@ -1069,25 +1106,25 @@ $currentUser = current_user();
     <!-- 2. Modal: Add Document -->
     <div id="modalAddDocument" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
         <div class="grad-bg-card-dark glass-border-dark rounded-3xl w-full max-w-md p-6 shadow-2xl animate-pop-up relative">
-            <button onclick="closeModal('modalAddDocument')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <button onclick="closeModal('modalAddDocument')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">+ Upload New Document</h3>
+            <h3 class="text-lg font-bold text-white mb-4">+ Upload New Document</h3>
 
             <form method="POST" action="?action=upload-document" enctype="multipart/form-data" class="space-y-4 text-xs">
                 <input type="hidden" name="action" value="upload-document">
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Document Name*</label>
-                    <input type="text" name="document_name" required placeholder="e.g. Aadhar Card, Marksheet, Certificate" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500">
+                    <label class="block font-semibold text-slate-200 mb-1">Document Name*</label>
+                    <input type="text" name="document_name" required placeholder="e.g. Aadhar Card, Marksheet, Certificate" class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500">
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Select File*</label>
-                    <input type="file" name="document_file" required class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                    <label class="block font-semibold text-slate-200 mb-1">Select File*</label>
+                    <input type="file" name="document_file" required class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300">
                 </div>
 
                 <div class="pt-4 flex justify-end space-x-3">
-                    <button type="button" onclick="closeModal('modalAddDocument')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Cancel</button>
+                    <button type="button" onclick="closeModal('modalAddDocument')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
                     <button type="submit" class="px-5 py-2 rounded-xl grad-bg-primary text-white font-bold shadow-md">Upload Document</button>
                 </div>
             </form>
@@ -1097,11 +1134,11 @@ $currentUser = current_user();
     <!-- 3. Modal: Student Documents Card View (Admin) -->
     <div id="modalStudentDocs" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
         <div class="grad-bg-card-dark glass-border-dark rounded-3xl w-full max-w-3xl max-h-[85vh] overflow-y-auto p-6 shadow-2xl animate-pop-up relative">
-            <button onclick="closeModal('modalStudentDocs')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <button onclick="closeModal('modalStudentDocs')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2" id="docsModalStudentName">Student Documents</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">Cards structure for student uploaded documents</p>
+            <h3 class="text-lg font-bold text-white mb-2" id="docsModalStudentName">Student Documents</h3>
+            <p class="text-xs text-slate-400 mb-6">Cards structure for student uploaded documents</p>
 
             <div id="docsCardsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <!-- Dynamically rendered via JS -->
@@ -1109,17 +1146,145 @@ $currentUser = current_user();
         </div>
     </div>
 
-    <!-- 4. Modal: Trash Bin (Admin) -->
+    <!-- 4. Modal: All Saved Diaries History (Admin) -->
+    <div id="modalAllDiaries" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
+        <div class="grad-bg-card-dark glass-border-dark rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl animate-pop-up relative">
+            <button onclick="closeModal('modalAllDiaries')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h3 class="text-lg font-bold text-white flex items-center space-x-2">
+                        <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                        <span>All Saved Diaries & Scans History</span>
+                    </h3>
+                    <p class="text-xs text-slate-400">View, update, or delete diary entries for any student</p>
+                </div>
+            </div>
+
+            <?php
+                $allDiaries = $pdo->query("SELECT d.*, u.student_name, u.email, u.profile_photo FROM diaries d JOIN users u ON d.user_id = u.id ORDER BY d.entry_date DESC, d.entry_time DESC")->fetchAll();
+            ?>
+
+            <?php if (count($allDiaries) > 0): ?>
+                <div class="space-y-4">
+                    <?php foreach ($allDiaries as $ad): ?>
+                        <div class="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-3">
+                            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-700/60 pb-3">
+                                <div class="flex items-center space-x-3">
+                                    <img src="<?= !empty($ad['profile_photo']) ? sanitize($ad['profile_photo']) : 'https://api.dicebear.com/7.x/bottts/svg?seed=' . urlencode($ad['email']) ?>" class="w-9 h-9 rounded-xl object-cover">
+                                    <div>
+                                        <h4 class="text-xs font-bold text-white"><?= sanitize(isset($ad['student_name']) ? $ad['student_name'] : $ad['email']) ?></h4>
+                                        <p class="text-[10px] text-slate-400 font-mono"><?= sanitize($ad['email']) ?></p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold <?= $ad['is_rfid_scan'] ? 'bg-emerald-500/20 text-emerald-300' : 'bg-purple-500/20 text-purple-300' ?>">
+                                        <?= $ad['is_rfid_scan'] ? 'RFID Card Scan' : 'Teacher Note' ?>
+                                    </span>
+                                    <span class="text-[11px] font-mono text-purple-400 bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20">
+                                        <?= format_date($ad['entry_date']) ?> • <?= format_time($ad['entry_time']) ?>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <h5 class="text-xs font-bold text-slate-200"><?= sanitize(isset($ad['title']) ? $ad['title'] : 'Diary Entry') ?></h5>
+                                <p class="text-xs text-slate-300 mt-1 leading-relaxed whitespace-pre-line"><?= sanitize($ad['content']) ?></p>
+                                <?php if (!empty($ad['file_path'])): ?>
+                                    <div class="mt-2">
+                                        <a href="<?= sanitize($ad['file_path']) ?>" target="_blank" class="inline-flex items-center space-x-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-medium">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
+                                            <span>View Attached File</span>
+                                        </a>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+
+                            <div class="flex items-center justify-end space-x-2 pt-2 border-t border-slate-700/60">
+                                <button onclick='editDiaryEntry(<?= json_encode($ad) ?>)' class="px-3 py-1 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs text-white font-medium">
+                                    Edit / Insert Text
+                                </button>
+                                <form method="POST" action="?action=delete-diary" onsubmit="return confirm('Delete this diary entry?');" class="inline">
+                                    <input type="hidden" name="action" value="delete-diary">
+                                    <input type="hidden" name="diary_id" value="<?= $ad['id'] ?>">
+                                    <button type="submit" class="px-3 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-400 text-xs font-semibold">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <div class="text-center py-10 bg-slate-800/30 rounded-2xl border border-dashed border-slate-700">
+                    <p class="text-xs text-slate-400 italic">No diary entries or attendance scans recorded yet.</p>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- 5. Modal: View Student Saved Diaries Timeline (Admin) -->
+    <div id="modalStudentDiaryView" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
+        <div class="grad-bg-card-dark glass-border-dark rounded-3xl w-full max-w-2xl max-h-[85vh] overflow-y-auto p-6 shadow-2xl animate-pop-up relative">
+            <button onclick="closeModal('modalStudentDiaryView')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <h3 class="text-lg font-bold text-white mb-2" id="studentDiaryModalTitle">Student Diary History</h3>
+            <p class="text-xs text-slate-400 mb-6">Saved diary notes and RFID scan logs for student</p>
+
+            <div id="studentDiariesTimelineContainer" class="space-y-4">
+                <!-- Dynamically rendered via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Modal: Edit Existing Diary Entry (Admin) -->
+    <div id="modalEditDiary" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
+        <div class="grad-bg-card-dark glass-border-dark rounded-3xl w-full max-w-md p-6 shadow-2xl animate-pop-up relative">
+            <button onclick="closeModal('modalEditDiary')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <h3 class="text-lg font-bold text-white mb-4">Edit / Insert Diary Text</h3>
+
+            <form method="POST" action="?action=update-diary" enctype="multipart/form-data" class="space-y-4 text-xs">
+                <input type="hidden" name="action" value="update-diary">
+                <input type="hidden" name="diary_id" id="edit_diary_id" value="">
+
+                <div>
+                    <label class="block font-semibold text-slate-200 mb-1">Title / Subject*</label>
+                    <input type="text" name="title" id="edit_diary_title" required class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white">
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-200 mb-1">Diary Content / Notes*</label>
+                    <textarea name="content" id="edit_diary_content" required rows="4" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-200 mb-1">Attach / Update File (Optional)</label>
+                    <input type="file" name="diary_file" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300">
+                </div>
+
+                <div class="pt-4 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal('modalEditDiary')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl grad-bg-primary text-white font-bold shadow-md">Update Entry</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 7. Modal: Trash Bin (Admin) -->
     <div id="modalTrashBin" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
         <div class="grad-bg-card-dark glass-border-dark rounded-3xl w-full max-w-2xl max-h-[85vh] overflow-y-auto p-6 shadow-2xl animate-pop-up relative">
             <button onclick="closeModal('modalTrashBin')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
-            <h3 class="text-lg font-bold text-red-500 dark:text-red-400 mb-2 flex items-center space-x-2">
+            <h3 class="text-lg font-bold text-red-400 mb-2 flex items-center space-x-2">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                 <span>Student Trash Bin</span>
             </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">Restore trashed students or delete them permanently</p>
+            <p class="text-xs text-slate-400 mb-6">Restore trashed students or delete them permanently</p>
 
             <?php
                 $trashedStudents = $pdo->query("SELECT * FROM users WHERE role = 'student' AND is_trashed = 1 ORDER BY id DESC")->fetchAll();
@@ -1128,12 +1293,12 @@ $currentUser = current_user();
             <?php if (count($trashedStudents) > 0): ?>
                 <div class="space-y-3">
                     <?php foreach ($trashedStudents as $tSt): ?>
-                        <div class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div class="p-4 rounded-2xl bg-slate-800 border border-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                             <div class="flex items-center space-x-3">
                                 <img src="<?= !empty($tSt['profile_photo']) ? sanitize($tSt['profile_photo']) : 'https://api.dicebear.com/7.x/bottts/svg?seed=' . urlencode($tSt['email']) ?>" class="w-10 h-10 rounded-xl object-cover">
                                 <div>
-                                    <h4 class="text-xs font-bold text-slate-900 dark:text-white"><?= sanitize(isset($tSt['student_name']) ? $tSt['student_name'] : $tSt['email']) ?></h4>
-                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 font-mono"><?= sanitize($tSt['email']) ?></p>
+                                    <h4 class="text-xs font-bold text-white"><?= sanitize(isset($tSt['student_name']) ? $tSt['student_name'] : $tSt['email']) ?></h4>
+                                    <p class="text-[10px] text-slate-400 font-mono"><?= sanitize($tSt['email']) ?></p>
                                 </div>
                             </div>
 
@@ -1157,20 +1322,20 @@ $currentUser = current_user();
                     <?php endforeach; ?>
                 </div>
             <?php else: ?>
-                <div class="text-center py-8 bg-slate-100 dark:bg-slate-800/30 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
-                    <p class="text-xs text-slate-500 dark:text-slate-400 italic">Trash Bin is currently empty.</p>
+                <div class="text-center py-8 bg-slate-800/30 rounded-2xl border border-dashed border-slate-700">
+                    <p class="text-xs text-slate-400 italic">Trash Bin is currently empty.</p>
                 </div>
             <?php endif; ?>
         </div>
     </div>
 
-    <!-- 5. Modal: Write / Manage Diary (Single Student) -->
+    <!-- 8. Modal: Write / Manage Diary (Single Student) -->
     <div id="modalWriteDiary" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
         <div class="grad-bg-card-dark glass-border-dark rounded-3xl w-full max-w-md p-6 shadow-2xl animate-pop-up relative">
-            <button onclick="closeModal('modalWriteDiary')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <button onclick="closeModal('modalWriteDiary')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Write Student Diary Note</h3>
+            <h3 class="text-lg font-bold text-white mb-4">Write Student Diary Note</h3>
 
             <form method="POST" action="?action=create-diary" enctype="multipart/form-data" class="space-y-4 text-xs">
                 <input type="hidden" name="action" value="create-diary">
@@ -1178,60 +1343,60 @@ $currentUser = current_user();
                 <input type="hidden" name="user_id" id="diary_user_id" value="">
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Student</label>
-                    <input type="text" id="diary_student_name" readonly class="w-full px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-purple-600 dark:text-purple-300 font-bold">
+                    <label class="block font-semibold text-slate-200 mb-1">Student</label>
+                    <input type="text" id="diary_student_name" readonly class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-purple-300 font-bold">
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Entry Date</label>
-                    <input type="date" name="entry_date" value="<?= date('Y-m-d') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                    <label class="block font-semibold text-slate-200 mb-1">Entry Date</label>
+                    <input type="date" name="entry_date" value="<?= date('Y-m-d') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white">
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Diary Title / Subject</label>
-                    <input type="text" name="title" required placeholder="e.g. Meeting Note, RFID Scan Follow-up" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                    <label class="block font-semibold text-slate-200 mb-1">Diary Title / Subject</label>
+                    <input type="text" name="title" required placeholder="e.g. Meeting Note, RFID Scan Follow-up" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white">
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Diary Note Text*</label>
-                    <textarea name="content" required rows="4" placeholder="Enter detailed note..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"></textarea>
+                    <label class="block font-semibold text-slate-200 mb-1">Diary Note Text*</label>
+                    <textarea name="content" required rows="4" placeholder="Enter detailed note..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500"></textarea>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Attach File (Optional)</label>
-                    <input type="file" name="diary_file" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                    <label class="block font-semibold text-slate-200 mb-1">Attach File (Optional)</label>
+                    <input type="file" name="diary_file" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300">
                 </div>
 
                 <div class="pt-4 flex justify-end space-x-3">
-                    <button type="button" onclick="closeModal('modalWriteDiary')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Cancel</button>
+                    <button type="button" onclick="closeModal('modalWriteDiary')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
                     <button type="submit" class="px-5 py-2 rounded-xl grad-bg-emerald text-white font-bold shadow-md">Save Diary Entry</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- 6. Modal: Write Bulk Diary (Selected / All Students) -->
+    <!-- 9. Modal: Write Bulk Diary (Selected / All Students) -->
     <div id="modalBulkDiary" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
         <div class="grad-bg-card-dark glass-border-dark rounded-3xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl animate-pop-up relative">
-            <button onclick="closeModal('modalBulkDiary')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <button onclick="closeModal('modalBulkDiary')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Write Bulk Diary Entry</h3>
+            <h3 class="text-lg font-bold text-white mb-4">Write Bulk Diary Entry</h3>
 
             <form method="POST" action="?action=create-diary" enctype="multipart/form-data" class="space-y-4 text-xs">
                 <input type="hidden" name="action" value="create-diary">
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Target Audience*</label>
-                    <select name="target_type" id="bulk_target_type" onchange="toggleBulkStudentsList()" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold">
+                    <label class="block font-semibold text-slate-200 mb-1">Target Audience*</label>
+                    <select name="target_type" id="bulk_target_type" onchange="toggleBulkStudentsList()" class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-semibold">
                         <option value="all">All Active Registered Students</option>
                         <option value="selected">Selected Students (Checkboxes)</option>
                     </select>
                 </div>
 
-                <div id="bulk_students_checkboxes" class="hidden p-4 rounded-2xl bg-slate-200 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-800 max-h-48 overflow-y-auto space-y-2">
-                    <div class="flex items-center justify-between border-b border-slate-300 dark:border-slate-800 pb-2 mb-2">
-                        <span class="font-bold text-slate-700 dark:text-slate-300">Select Students</span>
-                        <label class="flex items-center space-x-2 text-purple-600 dark:text-purple-400 cursor-pointer">
+                <div id="bulk_students_checkboxes" class="hidden p-4 rounded-2xl bg-slate-900/80 border border-slate-800 max-h-48 overflow-y-auto space-y-2">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
+                        <span class="font-bold text-slate-300">Select Students</span>
+                        <label class="flex items-center space-x-2 text-purple-400 cursor-pointer">
                             <input type="checkbox" onchange="toggleSelectAllStudents(this)">
                             <span>Select All</span>
                         </label>
@@ -1241,110 +1406,110 @@ $currentUser = current_user();
                         foreach ($allStudents as $st):
                             $stDisplayName = isset($st['student_name']) && !empty($st['student_name']) ? $st['student_name'] : $st['email'];
                     ?>
-                        <label class="flex items-center space-x-3 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer py-1">
-                            <input type="checkbox" name="student_ids[]" value="<?= $st['id'] ?>" class="student-checkbox rounded bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700">
+                        <label class="flex items-center space-x-3 text-slate-300 hover:text-white cursor-pointer py-1">
+                            <input type="checkbox" name="student_ids[]" value="<?= $st['id'] ?>" class="student-checkbox rounded bg-slate-800 border-slate-700">
                             <span><?= sanitize($stDisplayName) ?> (<?= sanitize($st['email']) ?>)</span>
                         </label>
                     <?php endforeach; ?>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Entry Date</label>
-                    <input type="date" name="entry_date" value="<?= date('Y-m-d') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                    <label class="block font-semibold text-slate-200 mb-1">Entry Date</label>
+                    <input type="date" name="entry_date" value="<?= date('Y-m-d') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white">
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Diary Title*</label>
-                    <input type="text" name="title" required placeholder="e.g. Announcement, General Notice" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                    <label class="block font-semibold text-slate-200 mb-1">Diary Title*</label>
+                    <input type="text" name="title" required placeholder="e.g. Announcement, General Notice" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white">
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Diary Content*</label>
-                    <textarea name="content" required rows="4" placeholder="Enter message for students..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"></textarea>
+                    <label class="block font-semibold text-slate-200 mb-1">Diary Content*</label>
+                    <textarea name="content" required rows="4" placeholder="Enter message for students..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-purple-500"></textarea>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Attach File (Optional)</label>
-                    <input type="file" name="diary_file" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                    <label class="block font-semibold text-slate-200 mb-1">Attach File (Optional)</label>
+                    <input type="file" name="diary_file" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300">
                 </div>
 
                 <div class="pt-4 flex justify-end space-x-3">
-                    <button type="button" onclick="closeModal('modalBulkDiary')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Cancel</button>
+                    <button type="button" onclick="closeModal('modalBulkDiary')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
                     <button type="submit" class="px-5 py-2 rounded-xl grad-bg-emerald text-white font-bold shadow-md">Publish Bulk Diary</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- 7. Modal: App Settings -->
+    <!-- 10. Modal: App Settings -->
     <div id="modalSettings" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
         <div class="grad-bg-card-dark glass-border-dark rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-2xl animate-pop-up relative">
-            <button onclick="closeModal('modalSettings')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <button onclick="closeModal('modalSettings')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Application Dynamic Settings</h3>
+            <h3 class="text-lg font-bold text-white mb-4">Application Dynamic Settings</h3>
 
             <form method="POST" action="?action=update-settings" class="space-y-4 text-xs">
                 <input type="hidden" name="action" value="update-settings">
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Application Name*</label>
-                    <input type="text" name="app_name" value="<?= sanitize($appName) ?>" required class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold">
+                    <label class="block font-semibold text-slate-200 mb-1">Application Name*</label>
+                    <input type="text" name="app_name" value="<?= sanitize($appName) ?>" required class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-semibold">
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Footer Branding Text*</label>
-                    <input type="text" name="footer_text" value="<?= sanitize($footerText) ?>" required class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                    <label class="block font-semibold text-slate-200 mb-1">Footer Branding Text*</label>
+                    <input type="text" name="footer_text" value="<?= sanitize($footerText) ?>" required class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white">
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Admin Email Address*</label>
-                    <input type="email" name="admin_email" value="<?= sanitize($adminEmail) ?>" required class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-mono">
+                    <label class="block font-semibold text-slate-200 mb-1">Admin Email Address*</label>
+                    <input type="email" name="admin_email" value="<?= sanitize($adminEmail) ?>" required class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono">
                 </div>
 
-                <div class="border-t border-slate-200 dark:border-slate-800 pt-3 space-y-3">
+                <div class="border-t border-slate-800 pt-3 space-y-3">
                     <div class="flex items-center justify-between">
-                        <label class="block font-semibold text-purple-600 dark:text-purple-400">Student Email Whitelist Protection</label>
+                        <label class="block font-semibold text-purple-400">Student Email Whitelist Protection</label>
                         <label class="flex items-center space-x-2 text-xs cursor-pointer">
-                            <input type="checkbox" name="enable_whitelist" value="1" <?= get_setting('enable_whitelist', '1') === '1' ? 'checked' : '' ?> class="rounded bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-purple-600">
-                            <span class="text-slate-700 dark:text-slate-300 font-medium">Enable Whitelist</span>
+                            <input type="checkbox" name="enable_whitelist" value="1" <?= get_setting('enable_whitelist', '1') === '1' ? 'checked' : '' ?> class="rounded bg-slate-800 border-slate-700 text-purple-600">
+                            <span class="text-slate-300 font-medium">Enable Whitelist</span>
                         </label>
                     </div>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Only students whose emails are listed below will be allowed to log in (One email per line).</p>
-                    <textarea name="student_whitelist_emails" rows="4" placeholder="student1@email.com&#10;student2@email.com" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-mono text-xs focus:outline-none focus:border-purple-500"><?= sanitize(get_setting('student_whitelist_emails', '')) ?></textarea>
+                    <p class="text-[11px] text-slate-400">Only students whose emails are listed below will be allowed to log in (One email per line).</p>
+                    <textarea name="student_whitelist_emails" rows="4" placeholder="student1@email.com&#10;student2@email.com" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-xs focus:outline-none focus:border-purple-500"><?= sanitize(get_setting('student_whitelist_emails', '')) ?></textarea>
                 </div>
 
-                <div class="border-t border-slate-200 dark:border-slate-800 pt-3">
-                    <label class="block font-semibold text-purple-600 dark:text-purple-400 mb-1">Google OAuth Client ID</label>
-                    <input type="text" name="google_client_id" value="<?= sanitize($googleClientId) ?>" placeholder="xxxx.apps.googleusercontent.com" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-mono">
+                <div class="border-t border-slate-800 pt-3">
+                    <label class="block font-semibold text-purple-400 mb-1">Google OAuth Client ID</label>
+                    <input type="text" name="google_client_id" value="<?= sanitize($googleClientId) ?>" placeholder="xxxx.apps.googleusercontent.com" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono">
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-purple-600 dark:text-purple-400 mb-1">Google OAuth Client Secret</label>
-                    <input type="password" name="google_client_secret" value="<?= sanitize($googleClientSecret) ?>" placeholder="Client secret..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-mono">
+                    <label class="block font-semibold text-purple-400 mb-1">Google OAuth Client Secret</label>
+                    <input type="password" name="google_client_secret" value="<?= sanitize($googleClientSecret) ?>" placeholder="Client secret..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono">
                 </div>
 
                 <div class="pt-4 flex justify-end space-x-3">
-                    <button type="button" onclick="closeModal('modalSettings')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Cancel</button>
+                    <button type="button" onclick="closeModal('modalSettings')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
                     <button type="submit" class="px-5 py-2 rounded-xl grad-bg-primary text-white font-bold shadow-md">Save Settings</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- 8. Modal: Backup & Restore DB -->
+    <!-- 11. Modal: Backup & Restore DB -->
     <div id="modalBackupRestore" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
         <div class="grad-bg-card-dark glass-border-dark rounded-3xl w-full max-w-md p-6 shadow-2xl animate-pop-up relative space-y-6">
-            <button onclick="closeModal('modalBackupRestore')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <button onclick="closeModal('modalBackupRestore')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Database Backup & Restore</h3>
+            <h3 class="text-lg font-bold text-white">Database Backup & Restore</h3>
 
             <!-- Backup Section -->
-            <div class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3">
+            <div class="p-4 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-3">
                 <div class="flex items-center justify-between">
-                    <h4 class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Download / Save Server Backup</h4>
+                    <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Download / Save Server Backup</h4>
                 </div>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Clicking backup will save a daily SQLite copy on server. Multiple clicks in a day overwrite the single file for that day.</p>
+                <p class="text-[11px] text-slate-400">Clicking backup will save a daily SQLite copy on server. Multiple clicks in a day overwrite the single file for that day.</p>
                 <form method="POST" action="?action=backup-db">
                     <input type="hidden" name="action" value="backup-db">
                     <button type="submit" class="w-full py-2.5 px-4 rounded-xl grad-bg-emerald text-white text-xs font-bold shadow-md flex items-center justify-center space-x-2">
@@ -1355,12 +1520,12 @@ $currentUser = current_user();
             </div>
 
             <!-- Restore Section -->
-            <div class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3">
-                <h4 class="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Restore Database</h4>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Upload a valid .sqlite database file to restore database state.</p>
+            <div class="p-4 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-3">
+                <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider">Restore Database</h4>
+                <p class="text-[11px] text-slate-400">Upload a valid .sqlite database file to restore database state.</p>
                 <form method="POST" action="?action=restore-db" enctype="multipart/form-data" onsubmit="return confirm('WARNING: Restoring will replace the current database! Continue?');">
                     <input type="hidden" name="action" value="restore-db">
-                    <input type="file" name="restore_file" accept=".sqlite,.db" required class="w-full text-xs text-slate-700 dark:text-slate-300 mb-3">
+                    <input type="file" name="restore_file" accept=".sqlite,.db" required class="w-full text-xs text-slate-300 mb-3">
                     <button type="submit" class="w-full py-2.5 px-4 rounded-xl grad-bg-amber text-white text-xs font-bold shadow-md flex items-center justify-center space-x-2">
                         <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
                         <span>Restore Database</span>
@@ -1370,24 +1535,24 @@ $currentUser = current_user();
         </div>
     </div>
 
-    <!-- 9. Modal: Assign RFID (Admin) -->
+    <!-- 12. Modal: Assign RFID (Admin) -->
     <div id="modalAssignRFID" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
         <div class="grad-bg-card-dark glass-border-dark rounded-3xl w-full max-w-md p-6 shadow-2xl animate-pop-up relative">
-            <button onclick="closeModal('modalAssignRFID')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <button onclick="closeModal('modalAssignRFID')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Assign RFID Code</h3>
+            <h3 class="text-lg font-bold text-white mb-4">Assign RFID Code</h3>
 
             <form method="POST" action="?action=assign-rfid" class="space-y-4 text-xs">
                 <input type="hidden" name="action" value="assign-rfid">
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Scanned RFID Code*</label>
-                    <input type="text" name="rfid_code" id="assign_rfid_code" required class="w-full px-3 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-purple-600 dark:text-purple-300 font-mono font-bold">
+                    <label class="block font-semibold text-slate-200 mb-1">Scanned RFID Code*</label>
+                    <input type="text" name="rfid_code" id="assign_rfid_code" required class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-purple-300 font-mono font-bold">
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Select Student*</label>
-                    <select name="user_id" required class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold">
+                    <label class="block font-semibold text-slate-200 mb-1">Select Student*</label>
+                    <select name="user_id" required class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-semibold">
                         <option value="">-- Choose Student --</option>
                         <?php
                             $stList = $pdo->query("SELECT id, student_name, email, rfid_code FROM users WHERE role = 'student' AND (is_trashed = 0 OR is_trashed IS NULL)")->fetchAll();
@@ -1400,7 +1565,7 @@ $currentUser = current_user();
                 </div>
 
                 <div class="pt-4 flex justify-end space-x-3">
-                    <button type="button" onclick="closeModal('modalAssignRFID')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Cancel</button>
+                    <button type="button" onclick="closeModal('modalAssignRFID')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
                     <button type="submit" class="px-5 py-2 rounded-xl grad-bg-primary text-white font-bold shadow-md">Assign RFID</button>
                 </div>
             </form>
@@ -1458,18 +1623,18 @@ $currentUser = current_user();
             if (docs && docs.length > 0) {
                 docs.forEach(doc => {
                     const card = document.createElement('div');
-                    card.className = "p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 flex flex-col justify-between space-y-3";
+                    card.className = "p-4 rounded-2xl bg-slate-800/80 border border-slate-700 flex flex-col justify-between space-y-3";
                     card.innerHTML = `
                         <div class="flex items-center space-x-3">
                             <div class="w-10 h-10 rounded-xl grad-bg-emerald flex items-center justify-center text-white font-bold uppercase text-xs">
                                 ${(doc.file_type || 'doc').substring(0,3)}
                             </div>
                             <div>
-                                <h4 class="text-xs font-bold text-slate-800 dark:text-white line-clamp-1">${doc.document_name}</h4>
-                                <p class="text-[10px] text-slate-500 dark:text-slate-400">${doc.created_at || ''}</p>
+                                <h4 class="text-xs font-bold text-white line-clamp-1">${doc.document_name}</h4>
+                                <p class="text-[10px] text-slate-400">${doc.created_at || ''}</p>
                             </div>
                         </div>
-                        <div class="flex items-center space-x-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
+                        <div class="flex items-center space-x-2 pt-2 border-t border-slate-700/60">
                             <a href="${doc.file_path}" target="_blank" class="flex-1 py-1.5 px-3 rounded-xl grad-bg-primary text-white text-xs font-semibold text-center">
                                 Preview / Download
                             </a>
@@ -1478,10 +1643,55 @@ $currentUser = current_user();
                     container.appendChild(card);
                 });
             } else {
-                container.innerHTML = '<p class="text-xs text-slate-500 dark:text-slate-400 italic col-span-2 py-4">No documents uploaded by this student.</p>';
+                container.innerHTML = '<p class="text-xs text-slate-400 italic col-span-2 py-4">No documents uploaded by this student.</p>';
             }
 
             openModal('modalStudentDocs');
+        }
+
+        function viewStudentDiaries(student, diaries) {
+            document.getElementById('studentDiaryModalTitle').innerText = (student.student_name || student.email) + " - Saved Diaries & Attendance";
+            const container = document.getElementById('studentDiariesTimelineContainer');
+            container.innerHTML = '';
+
+            if (diaries && diaries.length > 0) {
+                diaries.forEach(d => {
+                    const isRfid = d.is_rfid_scan == 1;
+                    const card = document.createElement('div');
+                    card.className = "p-4 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-2";
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isRfid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-purple-500/20 text-purple-300'}">
+                                ${isRfid ? 'RFID Card Scan' : 'Teacher Note'}
+                            </span>
+                            <span class="text-[11px] font-mono text-purple-400">${d.entry_date} • ${d.entry_time}</span>
+                        </div>
+                        <h4 class="text-xs font-bold text-white">${d.title || 'Diary Note'}</h4>
+                        <p class="text-xs text-slate-300 leading-relaxed whitespace-pre-line">${d.content || ''}</p>
+                        ${d.file_path ? `<a href="${d.file_path}" target="_blank" class="inline-block text-xs text-indigo-400 hover:text-indigo-300 font-medium">View Attached File</a>` : ''}
+                        <div class="flex items-center space-x-2 pt-2 border-t border-slate-700/60 justify-end">
+                            <button onclick='editDiaryEntry(${JSON.stringify(d)})' class="px-3 py-1 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs text-white">Edit / Insert Text</button>
+                            <form method="POST" action="?action=delete-diary" onsubmit="return confirm('Delete this diary entry?');" class="inline">
+                                <input type="hidden" name="action" value="delete-diary">
+                                <input type="hidden" name="diary_id" value="${d.id}">
+                                <button type="submit" class="px-3 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-400 text-xs font-semibold">Delete</button>
+                            </form>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            } else {
+                container.innerHTML = '<p class="text-xs text-slate-400 italic py-4">No diary entries found for this student.</p>';
+            }
+
+            openModal('modalStudentDiaryView');
+        }
+
+        function editDiaryEntry(diary) {
+            document.getElementById('edit_diary_id').value = diary.id;
+            document.getElementById('edit_diary_title').value = diary.title || '';
+            document.getElementById('edit_diary_content').value = diary.content || '';
+            openModal('modalEditDiary');
         }
     </script>
 </body>
